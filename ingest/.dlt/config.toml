@@ -1,0 +1,7 @@
+# Non-secret dlt settings. Committed to Git.
+# Secrets go in .dlt/secrets.toml (gitignored) or environment variables.
+# dlt reads this folder relative to the current working directory: run pipelines from ingest/.
+
+[runtime]
+log_level = "WARNING"
+dlthub_telemetry = false
