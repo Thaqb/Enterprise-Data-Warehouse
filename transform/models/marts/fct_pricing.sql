@@ -29,7 +29,7 @@ final as (
         not is_unavailable as is_available,
         unavailability_reason,
         
-        -- Derived Status Flags based on image data
+        -- Flags derived from the unavailability reason
         case 
             when unavailability_reason = 'BOOKING' then true 
             else false 

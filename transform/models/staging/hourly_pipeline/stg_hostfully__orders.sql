@@ -54,22 +54,11 @@ fee_totals as (
     group by 1
 ),
 adjustments as (
-    SELECT
-    -- Parent row identifier
-    raw_orders.uid AS order_uid,
-    
-    -- Extracted fields from each element in adjustmentItems
-    JSON_VALUE(item, '$.uid') AS adjustment_item_uid,
-    JSON_VALUE(item, '$.transactionType') AS adjustment_transaction_type,
-    JSON_VALUE(item, '$.adjustmentType') AS adjustment_type,
-    CAST(JSON_VALUE(item, '$.amount') AS numeric) AS adjustment_amount,
-    JSON_VALUE(item, '$.note') AS note,
-    PARSE_TIMESTAMP('%Y-%m-%dT%H:%M:%S', JSON_VALUE(item, '$.createdUtcDateTime')) AS adjustment_created_utc_date_time,
-    JSON_VALUE(item, '$.externalId') AS adjustment_external_id
-
-    FROM raw_orders
-    LEFT JOIN 
-    unnest(json_query_array(raw_orders.adjustment_items)) AS item
+    select
+        raw_orders.uid as order_uid,
+        cast(json_value(item, '$.amount') as numeric) as adjustment_amount
+    from raw_orders
+    left join unnest(json_query_array(raw_orders.adjustment_items)) as item
 ),
 adjustments_totals as (
     select 

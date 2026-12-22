@@ -76,18 +76,6 @@ models:
         description: "Geographic latitude coordinate"
       - name: longitude
         description: "Geographic longitude coordinate"
-      - name: base_daily_rate
-        description: "Standard daily rate for the property"
-      - name: currency
-        description: "Currency for daily rate"
-      - name: max_guests
-        description: "Maximum number of guests allowed"
-      - name: minimum_stay_nights
-        description: "Minimum stay requirement in nights"
-      - name: check_in_time
-        description: "Standard check-in time"
-      - name: check_out_time
-        description: "Standard check-out time"
       - name: updated_at_utc
         description: "Last update timestamp in UTC"
 
@@ -99,14 +87,6 @@ models:
         tests:
           - unique
           - not_null
-      - name: owner_first_name
-        description: "Owner's first name"
-      - name: owner_last_name
-        description: "Owner's last name"
-      - name: owner_email
-        description: "Owner's email address"
-      - name: owner_phone_number
-        description: "Owner's phone number"
 
   - name: stg_hostfully__employees
     description: "Staging table for team members and staff. Contains employee details and agency assignments."
@@ -124,12 +104,6 @@ models:
               arguments:
                 to: ref('stg_hostfully__agencies')
                 field: agency_id
-      - name: employee_first_name
-        description: "Employee's first name"
-      - name: employee_last_name
-        description: "Employee's last name"
-      - name: employee_email
-        description: "Employee's email address"
 
   # ---- PROPERTY RELATIONSHIPS ----
 
@@ -198,8 +172,6 @@ models:
                 field: property_id
       - name: channel_name
         description: "Name of the OTA channel (e.g., Airbnb, Booking.com)"
-      - name: external_property_id
-        description: "Property ID on the external channel"
 
   - name: stg_hostfully__property_descriptions
     description: "Staging table for property descriptions and marketing copy. Contains textual descriptions of properties."
@@ -217,8 +189,6 @@ models:
               arguments:
                 to: ref('stg_hostfully__properties')
                 field: property_id
-      - name: description_text
-        description: "Property description content"
 
   - name: stg_hostfully__property_rules
     description: "Staging table for property rules and house rules. Only rules that are set on the property."
@@ -343,8 +313,6 @@ models:
         description: "Gross rent before commission"
       - name: rent_net_amount
         description: "Net rent after commission"
-      - name: total_rent_amount
-        description: "Total accommodation charges"
       - name: total_cleaning_fee
         description: "Total cleaning fee charged"
       - name: total_service_fee
@@ -361,8 +329,6 @@ models:
         description: "Grand total amount for the booking"
       - name: total_taxes_amount
         description: "Total taxes on the booking"
-      - name: order_status
-        description: "Current status of the order"
       - name: created_at_utc
         description: "When the order was created"
       - name: updated_at_utc
@@ -501,12 +467,6 @@ models:
               arguments:
                 to: ref('stg_hostfully__properties')
                 field: property_id
-      - name: airbnb_listing_id
-        description: "Airbnb's external listing ID"
-      - name: airbnb_reviews_count
-        description: "Number of reviews on Airbnb"
-      - name: airbnb_average_rating
-        description: "Average guest rating on Airbnb"
 
   - name: stg_hostfully__booking_dot_com_status
     description: "Staging table for Booking.com property status. Contains status information for properties on Booking.com channel."
@@ -585,12 +545,6 @@ models:
               arguments:
                 to: ref('snp_dim_properties')
                 field: property_id
-      - name: rating
-        description: "Guest's rating score"
-      - name: review_text
-        description: "Guest's review comment"
-      - name: created_at_utc
-        description: "When the review was posted"
 
   # ============================================================================
   # MARTS LAYER - Business Logic & Analytical Tests
@@ -672,16 +626,12 @@ models:
           - not_null
       - name: property_type
         description: "Property type classification"
-      - name: is_active
-        description: "Current active status"
       - name: bedrooms_count
         description: "Number of bedrooms"
       - name: beds_count
         description: "Total beds"
       - name: bathrooms_count
         description: "Number of bathrooms"
-      - name: max_guests
-        description: "Maximum occupancy"
       - name: city
         description: "City location"
       - name: country_code
@@ -711,8 +661,6 @@ models:
         description: "Guest's email"
       - name: guest_phone_number
         description: "Guest's phone"
-      - name: country_code
-        description: "Guest's country"
 
   - name: dim_employees
     description: "Dimension table for staff members. Contains employee information for team analytics."
@@ -727,15 +675,10 @@ models:
         description: "Foreign key to agency (FK)"
         tests:
           - relationships:
-              field: agency_id
-              to: ref('dim_agencies')
+              arguments:
+                to: ref('dim_agencies')
+                field: agency_id
         data_type: string
-      - name: employee_first_name
-        description: "Employee first name"
-      - name: employee_last_name
-        description: "Employee last name"
-      - name: employee_email
-        description: "Employee email"
       - name: full_name
         description: The full name of the employee, combining their first and last names.
         data_type: string
@@ -785,8 +728,6 @@ models:
         description: "Unique identifier (PK)"
         tests:
           - not_null
-      - name: subject
-        description: "Thread subject"
 
   - name: dim_messages
     description: "Dimension table for messages. Aggregated message data for communication analysis."
@@ -802,8 +743,6 @@ models:
               arguments:
                 to: ref('dim_threads')
                 field: thread_id
-      - name: message_body
-        description: "Message content"
       - name: created_at_utc
         description: "Message sent timestamp"
 
@@ -853,12 +792,6 @@ models:
                 field: property_id
                 to: ref('snp_dim_properties')
         data_type: string
-      - name: rating
-        description: "Review rating"
-      - name: review_text
-        description: "Review comment"
-      - name: created_at_utc
-        description: "Review date"
       - name: lead_id
         description: The unique identifier for the lead or guest who left the review.
         data_type: string
@@ -881,10 +814,6 @@ models:
         quote: true
       - name: author_name
         description: The name of the individual who authored the review.
-        data_type: string
-        quote: true
-      - name: review_title
-        description: The title or headline provided by the reviewer summarizing their feedback.
         data_type: string
         quote: true
       - name: review_content
@@ -1139,7 +1068,3 @@ models:
         description: "Minimum stay requirement"
       - name: max_stay_length
         description: "Maximum stay allowed"
-      - name: total_bookings_revenue
-        description: "Total revenue from bookings on this date"
-      - name: booking_count
-        description: "Number of check-ins on this date"

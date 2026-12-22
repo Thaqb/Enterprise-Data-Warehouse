@@ -103,7 +103,7 @@ final as (
         max(booked_at_utc) as last_booked_at,
         count(lead_id) as total_bookings,
         
-        -- The new revenue column
+        -- Payments minus refunds
         sum(lead_revenue) as total_paid_per_stays,
         
         -- Metadata

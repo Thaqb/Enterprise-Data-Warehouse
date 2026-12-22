@@ -57,10 +57,9 @@ final as (
         date_diff(date(l.check_in_date), date(l.booked_at_utc), day) as lead_time_days,
 
         -- 6. Financials
-        -- FIX: Use recalculated Gross Revenue to exclude Hostfully's Zombie Fees
+        -- Gross revenue is the order's total amount in Hostfully
         coalesce(o.total_amount, 0) as gross_revenue,
         coalesce(o.total_adjustments_amount, 0) as total_adjustments_amount,
-        {# (coalesce(o.rent_gross_amount, 0) + coalesce(o.total_fees_amount, 0)) as gross_revenue, #}
         coalesce(o.rent_gross_amount, 0) as rent_gross_amount,
         coalesce(o.rent_net_amount, 0) as rent_net_amount,
         coalesce(o.total_fees_amount, 0) as total_fees_amount,

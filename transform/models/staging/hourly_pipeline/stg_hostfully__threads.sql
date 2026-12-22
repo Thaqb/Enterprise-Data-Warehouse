@@ -2,7 +2,7 @@ with raw_messages as (
     select * from {{ source('hostfully_api', 'raw_messages') }}
 ),
 
--- Step 1: Extract body and cast timestamp ONCE (Performance)
+-- Step 1: Extract body and cast timestamp
 parsed_messages as (
     select 
         thread_uid as thread_id,

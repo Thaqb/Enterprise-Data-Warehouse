@@ -16,7 +16,6 @@ final as (
 
         -- Author & Content
         author_name,
-        -- review_title,
         review_content,
         private_feedback,
         review_comments as sub_category_comments,

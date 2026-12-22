@@ -27,8 +27,6 @@ renamed as (
         cast(s.creation_date as date) as review_date,
         s.guest_name as author_name,
         cast(s.rating as int64) as overall_rating,
-        -- s.source as review_source,
-        -- s.title as review_title,
         s.public_review as review_content,
         s.private_note as private_feedback,
         
@@ -55,8 +53,6 @@ renamed as (
         review_date, 
         author_name, 
         overall_rating, 
-        -- review_source, 
-        -- review_title, 
         review_content, 
         private_feedback, 
         updated_at_utc

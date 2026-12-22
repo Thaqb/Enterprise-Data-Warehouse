@@ -16,7 +16,7 @@ renamed as (
         collect_and_remit_taxes as collect_and_remit_taxes,
         owner_notes as owner_notes,
 
-        -- add updated_at_utc for snapshot change tracking
+        -- time of the query, not of the last change
         current_timestamp() as updated_at_utc
 
     from source

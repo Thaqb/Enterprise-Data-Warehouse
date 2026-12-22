@@ -7,14 +7,6 @@ sources:
     description: "Hostfully API data ingested via dlt pipeline"
     
     tables:
-      # dlt Metadata Tables
-      - name: _dlt_loads
-        description: "dlt framework metadata tracking pipeline load execution history and status."
-      - name: _dlt_pipeline_state
-        description: "dlt framework state management for incremental loads and pipeline checkpoints."
-      - name: _dlt_version
-        description: "dlt framework version tracking for schema evolution and compatibility."
-      
       # Core Business Entities
       - name: raw_agency
         description: "Raw agency profile and configuration data pulled from Hostfully API via dlt."

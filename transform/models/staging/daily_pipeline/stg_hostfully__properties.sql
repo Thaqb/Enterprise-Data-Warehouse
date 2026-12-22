@@ -62,7 +62,7 @@ renamed as (
         cast(json_value(hvmi_data, '$.active') as bool) as hvmi_active,
         cast(json_value(hvmi_data, '$.activeForAgency') as bool) as hvmi_active_for_agency,
 
-        -- add updated_at_utc for snapshot change tracking
+        -- time of the query, not of the last change
         current_timestamp() as updated_at_utc
 
     from source
