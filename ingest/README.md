@@ -1,16 +1,46 @@
 # ingest
 
-Loads Hostfully API data into BigQuery with [dlt](https://dlthub.com/docs).
+Loads Hostfully API data into the BigQuery `raw_*` tables with [dlt](https://dlthub.com/docs).
 
 ## Setup
 
-Requires [uv](https://docs.astral.sh/uv/) and Python 3.12.
+Requires [uv](https://docs.astral.sh/uv/) and Python 3.12. Run everything from this folder: dlt looks for `.dlt/` in the current directory.
 
 ```bash
 uv sync
 ```
 
-This creates `.venv`, installs `ingest` in editable mode and the `dev` tools (pytest, ruff).
+Then create `.dlt/secrets.toml` (gitignored, never commit it):
+
+```toml
+[sources.hostfully]
+api_key = "..."
+
+[destination.bigquery.credentials]
+project_id = "..."
+client_email = "..."
+private_key = "..."
+```
+
+## Run
+
+```bash
+uv run python -m ingest.pipelines.bookings
+```
+
+| Pipeline | Loads | How often |
+|---|---|---|
+| `bookings` | leads, orders, transactions, messages | every few hours |
+| `payments_recheck` | transactions of recent, current and future stays | once a night |
+| `properties` | properties and their details, owners, calendar, reviews | once a day |
+| `agency` | agency, employees, promo codes | every 2 weeks |
+
+- Run one pipeline at a time: they share the same saved bookmarks.
+- If a Hostfully call fails, the run stops and nothing is loaded.
+
+## Dev and prod
+
+`.dlt/config.toml` holds the dev values: Hostfully sandbox and the `dev_hostfully` dataset. For prod, override them with environment variables, for example `DATASET_NAME` and `SOURCES__HOSTFULLY__BASE_URL`. Sandbox data is refused in `prod_hostfully`.
 
 ## Checks
 
@@ -23,15 +53,12 @@ uv run pytest
 ## Layout
 
 ```
-.dlt/                 dlt config (config.toml committed, secrets.toml gitignored)
+.dlt/                 settings (config.toml) and secrets (secrets.toml)
 src/ingest/
-  config/             environment and destination settings
-  sources/hostfully/  Hostfully source: client/, resources/, enrichment/
-  pipelines/          runnable pipeline jobs
-  reporting/          end-of-run report
-  utils/              shared helpers
-tests/                unit/ and integration/ tests
-docs/                 design notes and API specs
+  config/             reads and checks the settings
+  pipelines/          one file per command, shared steps in run.py
+  sources/hostfully/
+    client/           API client: key, paging, retries
+    resources/        the tables, shared pieces in common.py
+tests/unit/           tests with a fake API
 ```
-
-Run pipelines from this folder: dlt looks for `.dlt/` in the current working directory.
