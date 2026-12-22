@@ -7,7 +7,7 @@ authors = [
 ]
 requires-python = ">=3.12"
 dependencies = [
-    "dlt[duckdb,bigquery]>=1.20.0",
+    "dlt[bigquery]>=1.20.0",
     "requests>=2.31.0",
 ]
 

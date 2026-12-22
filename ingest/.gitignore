@@ -13,6 +13,5 @@ __pycache__/
 build/
 dist/
 
-# dlt: secrets and local pipeline data
+# dlt: secrets
 .dlt/secrets.toml
-*.duckdb
