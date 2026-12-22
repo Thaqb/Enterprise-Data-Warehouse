@@ -10,6 +10,10 @@ dataset_name = "sandbox_hostfully"
 log_level = "WARNING"
 dlthub_telemetry = false
 
+[load]
+# Empty the staging tables after each successful load. By default they keep the last load's rows.
+truncate_staging_dataset = true
+
 [destination.bigquery]
 location = "EU"
 
