@@ -1,8 +1,8 @@
 """HTTP client for the Hostfully API: key, paging and error handling."""
 
 from dlt.sources.helpers.requests import Client, Response
-from dlt.sources.helpers.rest_client import RESTClient
 from dlt.sources.helpers.rest_client.auth import APIKeyAuth
+from dlt.sources.helpers.rest_client.client import RESTClient
 from dlt.sources.helpers.rest_client.paginators import JSONResponseCursorPaginator
 
 # 429 is left out on purpose: Hostfully asks clients to pause for an hour at the rate limit
@@ -15,11 +15,13 @@ def create_client(base_url: str, api_key: str) -> RESTClient:
     session = Client(
         raise_for_status=False,  # _raise_for_status does it, also for client.get()
         status_codes=RETRY_STATUS_CODES,
-        session_attrs={"hooks": {"response": [_raise_for_status]}},
+        session_attrs={
+            "auth": APIKeyAuth(name="X-HOSTFULLY-APIKEY", api_key=api_key, location="header"),
+            "hooks": {"response": [_raise_for_status]},
+        },
     ).session
     return RESTClient(
         base_url=base_url,
-        auth=APIKeyAuth(name="X-HOSTFULLY-APIKEY", api_key=api_key, location="header"),
         # Some endpoints return a next cursor forever, so an empty page also ends the paging.
         paginator=JSONResponseCursorPaginator(
             cursor_path="_paging._nextCursor",

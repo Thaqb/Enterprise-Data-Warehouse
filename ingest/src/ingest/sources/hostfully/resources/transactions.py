@@ -4,7 +4,7 @@ from collections.abc import Iterator
 
 import dlt
 from dlt.extract import DltResource
-from dlt.sources.helpers.rest_client import RESTClient
+from dlt.sources.helpers.rest_client.client import RESTClient
 
 from ingest.config.settings import HostfullySettings
 
@@ -41,8 +41,8 @@ def orders_to_recheck_resource(settings: HostfullySettings) -> DltResource:
             WHERE DATE(l.check_out_local_date_time)
                 >= DATE_SUB(CURRENT_DATE(), INTERVAL {int(settings.payments_window_days)} DAY)
         """
-        with dlt.current.pipeline().sql_client() as sql:
-            yield [{"uid": row[0]} for row in sql.execute_sql(query)]
+        with dlt.current.pipeline().sql_client() as sql, sql.execute_query(query) as cursor:
+            yield [{"uid": row[0]} for row in cursor.fetchall()]
 
     return orders_to_recheck()
 

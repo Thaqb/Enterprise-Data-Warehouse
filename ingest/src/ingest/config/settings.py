@@ -1,5 +1,8 @@
 """Hostfully settings, filled in by dlt from `.dlt/` files or environment variables."""
 
+# In dlt, `str = None` means "required, no value yet". Type checkers read it as a mistake.
+# pyright: reportAssignmentType=false
+
 from dlt.common.configuration import configspec, resolve_configuration
 from dlt.common.configuration.specs import BaseConfiguration
 from dlt.common.typing import TSecretStrValue

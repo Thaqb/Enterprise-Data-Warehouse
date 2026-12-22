@@ -4,7 +4,7 @@ from collections.abc import Iterator
 
 import dlt
 from dlt.extract import DltResource
-from dlt.sources.helpers.rest_client import RESTClient
+from dlt.sources.helpers.rest_client.client import RESTClient
 
 from ingest.config.settings import HostfullySettings
 
