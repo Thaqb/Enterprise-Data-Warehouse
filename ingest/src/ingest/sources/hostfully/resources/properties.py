@@ -47,6 +47,7 @@ def property_resources(client: RESTClient, settings: HostfullySettings) -> list[
         {
             "client": client_config(client, settings),
             "resource_defaults": {
+                "parallelized": True,  # load the tables next to each other
                 "write_disposition": "replace",
                 "max_table_nesting": 0,  # keep nested objects as JSON columns
             },

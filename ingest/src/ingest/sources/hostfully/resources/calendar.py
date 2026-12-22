@@ -23,6 +23,7 @@ def calendar_resource(client: RESTClient, settings: HostfullySettings) -> DltRes
                 {**listed_properties("calendar_properties", settings), "selected": False},
                 {
                     "name": "property_calendar",
+                    "parallelized": True,  # load it next to the other tables
                     "table_name": f"{settings.table_prefix}property_calendar",
                     "primary_key": ["propertyUid", "date"],
                     "write_disposition": "merge",

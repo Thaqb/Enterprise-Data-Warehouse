@@ -4,6 +4,7 @@ from collections.abc import Iterator
 
 import dlt
 from dlt.extract import DltResource
+from dlt.extract.decorators import TDeferred
 from dlt.sources.helpers.rest_client.client import RESTClient
 
 from ingest.config.settings import HostfullySettings
@@ -25,18 +26,20 @@ def leads_resource(client: RESTClient, settings: HostfullySettings) -> DltResour
             initial_value=settings.start_date,
             primary_key=(),  # don't skip leads updated in the last saved second; merge handles them
         ),
-    ) -> Iterator[list[dict]]:
+    ) -> Iterator[TDeferred[dict]]:
         params = {
             "agencyUid": settings.agency_uid,
             "updatedSince": updated_at.last_value,
             "_limit": settings.page_size,
         }
         for page in client.paginate("leads", params=params, data_selector="leads"):
-            yield [_with_assignee(client, lead) for lead in page]
+            for lead in page:
+                yield _with_assignee(client, lead)
 
     return leads()
 
 
+@dlt.defer  # runs in dlt's thread pool, so several leads are fetched at the same time
 def _with_assignee(client: RESTClient, lead: dict) -> dict:
     """The list endpoint can leave out the assignee, so ask for the single lead."""
     if (lead.get("assignee") or {}).get("uid"):

@@ -31,6 +31,7 @@ def agency_resources(client: RESTClient, settings: HostfullySettings) -> list[Dl
         {
             "client": client_config(client, settings),
             "resource_defaults": {
+                "parallelized": True,  # load the tables next to each other
                 "primary_key": "uid",
                 "write_disposition": "merge",
                 "max_table_nesting": 0,  # keep nested objects as JSON columns

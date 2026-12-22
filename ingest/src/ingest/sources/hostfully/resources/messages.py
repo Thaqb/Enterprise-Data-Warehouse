@@ -4,6 +4,7 @@ from collections.abc import Iterator
 
 import dlt
 from dlt.extract import DltResource
+from dlt.extract.decorators import TDeferred
 from dlt.sources.helpers.rest_client.client import RESTClient
 
 from ingest.config.settings import HostfullySettings
@@ -31,16 +32,21 @@ def messages_resource(client: RESTClient, settings: HostfullySettings) -> DltRes
         write_disposition="merge",
         max_table_nesting=0,  # keep nested objects as JSON columns
     )
-    def messages(updated_threads: list[dict]) -> Iterator[list[dict]]:
+    def messages(updated_threads: list[dict]) -> Iterator[TDeferred[list[dict]]]:
         for thread in updated_threads:
             lead_uid = _lead_uid(thread)
             if lead_uid is None:
                 continue  # old GUEST threads, ignored on purpose
-            params = {"threadUid": thread["uid"], "_limit": settings.page_size}
-            for page in client.paginate("messages", params=params, data_selector="messages"):
-                yield [{**message, "lead_uid": lead_uid} for message in page]
+            yield _messages_of(client, thread["uid"], lead_uid, settings.page_size)
 
     return threads() | messages
+
+
+@dlt.defer  # runs in dlt's thread pool, so several threads are read at the same time
+def _messages_of(client: RESTClient, thread_uid: str, lead_uid: str, limit: int) -> list[dict]:
+    params = {"threadUid": thread_uid, "_limit": limit}
+    pages = client.paginate("messages", params=params, data_selector="messages")
+    return [{**message, "lead_uid": lead_uid} for page in pages for message in page]
 
 
 def _lead_uid(thread: dict) -> str | None:

@@ -11,6 +11,8 @@ from ingest.sources.hostfully.client.client import create_client
 @pytest.fixture
 def fake_api(monkeypatch):
     """Answer requests from a list of (status, body). The last answer repeats."""
+    # One call at a time, so the answers arrive in the order of the list.
+    monkeypatch.setenv("EXTRACT__WORKERS", "1")
     sent = []
 
     def start(*answers):

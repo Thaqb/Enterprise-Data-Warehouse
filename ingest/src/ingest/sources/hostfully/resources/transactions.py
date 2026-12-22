@@ -4,6 +4,7 @@ from collections.abc import Iterator
 
 import dlt
 from dlt.extract import DltResource
+from dlt.extract.decorators import TDeferred
 from dlt.sources.helpers.rest_client.client import RESTClient
 
 from ingest.config.settings import HostfullySettings
@@ -22,7 +23,7 @@ def transactions_transformer(client: RESTClient, settings: HostfullySettings) ->
         max_table_nesting=0,  # keep nested objects as JSON columns
         columns={"no_payments": {"data_type": "bool", "hard_delete": True}},
     )
-    def transactions(orders: list[dict]) -> Iterator[list[dict]]:
+    def transactions(orders: list[dict]) -> Iterator[TDeferred[list[dict]]]:
         for order in orders:
             yield _payments_or_marker(client, order["uid"])
 
@@ -47,6 +48,7 @@ def orders_to_recheck_resource(settings: HostfullySettings) -> DltResource:
     return orders_to_recheck()
 
 
+@dlt.defer  # runs in dlt's thread pool, so several orders are read at the same time
 def _payments_or_marker(client: RESTClient, order_uid: str) -> list[dict]:
     # ["transactions"] fails if the list is missing: that must never count as "no payments".
     payments = client.get("transactions", params={"orderUid": order_uid}).json()["transactions"]
