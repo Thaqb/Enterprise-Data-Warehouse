@@ -40,13 +40,42 @@ def test_every_table_is_fully_replaced(fake_api):
 
 
 def test_keeps_every_rule_with_its_property(fake_api):
-    rules = {"availablePropertyRules": [{"rule": "NO_PETS"}, {"rule": "NO_SMOKING"}]}
+    rules = {"propertyRules": [{"rule": "ALLOWS_PETS"}, {"rule": "IS_FAMILY_FRIENDLY"}]}
     client, _ = fake_api(ONE_PROPERTY, (200, rules))
 
     assert load(client, "property_rules") == [
-        {"rule": "NO_PETS", "_properties_uid": "p1"},
-        {"rule": "NO_SMOKING", "_properties_uid": "p1"},
+        {"rule": "ALLOWS_PETS", "_properties_uid": "p1"},
+        {"rule": "IS_FAMILY_FRIENDLY", "_properties_uid": "p1"},
     ]
+
+
+def test_reads_the_rules_set_on_the_property(fake_api):
+    client, sent = fake_api(ONE_PROPERTY, (200, {"propertyRules": []}))
+
+    load(client, "property_rules")
+
+    # `available-property-rules` lists every rule there is, not the property's own.
+    assert sent[-1].path_url.startswith("/api/property-rules?propertyUid=p1")
+
+
+def test_property_without_rules_has_no_rows(fake_api):
+    client, _ = fake_api(ONE_PROPERTY, (200, {"propertyRules": []}))
+
+    assert load(client, "property_rules") == []
+
+
+def test_table_is_emptied_when_its_last_row_is_gone(fake_api, pipeline, monkeypatch):
+    monkeypatch.setenv("DESTINATION__DUMMY__COMPLETED_PROB", "1")
+    one_rule, no_rules = ({"propertyRules": rules} for rules in ([{"rule": "ALLOWS_PETS"}], []))
+    client, _ = fake_api(ONE_PROPERTY, (200, one_rule), ONE_PROPERTY, (200, no_rules))
+
+    for _ in range(2):
+        resources = {r.name: r for r in property_resources(client, SETTINGS)}
+        info = pipeline.run(resources["property_rules"])
+
+    # dlt empties a table by loading an empty file into it.
+    jobs = info.load_packages[0].jobs["completed_jobs"]
+    assert "raw_property_rules" in {job.job_file_info.table_name for job in jobs}
 
 
 def test_no_properties_stops_the_run_instead_of_emptying_the_tables(fake_api):

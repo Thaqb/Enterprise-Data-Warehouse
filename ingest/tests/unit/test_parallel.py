@@ -45,7 +45,7 @@ REPLY = {
     "owners": [],
     "propertyDescriptions": [],
     "propertyChannelLinks": [],
-    "availablePropertyRules": [],
+    "propertyRules": [],
     "amenities": [],
     "propertyOwnership": {},
     "bookingDotComSettings": {},

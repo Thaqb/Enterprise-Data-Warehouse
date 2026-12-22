@@ -43,7 +43,7 @@ def property_resources(client: RESTClient, settings: HostfullySettings) -> list[
             },
         }
 
-    return rest_api_resources(
+    resources = rest_api_resources(
         {
             "client": client_config(client, settings),
             "resource_defaults": {
@@ -72,9 +72,9 @@ def property_resources(client: RESTClient, settings: HostfullySettings) -> list[
                 ),
                 table(
                     "property_rules",
-                    "available-property-rules",
+                    "property-rules",
                     by_property,
-                    "availablePropertyRules",
+                    "propertyRules",
                     add_property_uid=True,
                 ),
                 table("property_amenities", "amenities", by_property, "amenities"),
@@ -104,3 +104,13 @@ def property_resources(client: RESTClient, settings: HostfullySettings) -> list[
             ],
         }
     )
+    return [resource.add_step(_drop_empty_page) for resource in resources]
+
+
+def _drop_empty_page(page: Any, meta: Any = None) -> Any:
+    """Without this, a table whose last row is gone in Hostfully keeps its old rows.
+
+    dlt empties a `replace` table that got nothing, but not one that got only empty pages
+    (seen with dlt 1.33.0 and `max_table_nesting` 0).
+    """
+    return page or None
