@@ -221,7 +221,7 @@ models:
         description: "Property description content"
 
   - name: stg_hostfully__property_rules
-    description: "Staging table for property rules and house rules. Contains restrictions and channel applicability."
+    description: "Staging table for property rules and house rules. Only rules that are set on the property."
     columns:
       - name: property_rule_id
         description: "Unique identifier combining property and rule"
@@ -238,12 +238,6 @@ models:
                 field: property_id
       - name: rule_name
         description: "Name of the rule (e.g., ALLOWS_SMOKING, ALLOWS_PETS)"
-      - name: is_airbnb_applicable
-        description: "Whether rule applies to Airbnb"
-      - name: is_booking_dot_com_applicable
-        description: "Whether rule applies to Booking.com"
-      - name: is_google_applicable
-        description: "Whether rule applies to Google"
 
   - name: stg_hostfully__property_calendar
     description: "Staging table for property availability calendar. Uses incremental loading to track daily availability, pricing, and booking status."
@@ -259,7 +253,7 @@ models:
           - not_null
           - relationships:
               arguments:
-                to: ref('stg_hostfully__properties')
+                to: ref('snp_dim_properties')
                 field: property_id
       - name: calendar_date
         description: "Date for this calendar entry"
@@ -564,7 +558,7 @@ models:
           - not_null
           - relationships:
               arguments:
-                to: ref('stg_hostfully__properties')
+                to: ref('snp_dim_properties')
                 field: property_id
       - name: review_score_value
         description: "Overall review score value"
@@ -589,7 +583,7 @@ models:
           - not_null
           - relationships:
               arguments:
-                to: ref('stg_hostfully__properties')
+                to: ref('snp_dim_properties')
                 field: property_id
       - name: rating
         description: "Guest's rating score"
@@ -857,7 +851,7 @@ models:
           - relationships:
               arguments:
                 field: property_id
-                to: ref('dim_properties')
+                to: ref('snp_dim_properties')
         data_type: string
       - name: rating
         description: "Review rating"
@@ -964,7 +958,7 @@ models:
           - not_null
           - relationships:
               arguments:
-                to: ref('dim_properties')
+                to: ref('snp_dim_properties')
                 field: property_id
       - name: overall_score
         description: "Overall review score from Booking.com"
@@ -974,7 +968,7 @@ models:
         description: "Quality rating score from Booking.com"
 
   - name: dim_property_policies
-    description: "Dimension table for property policies. House rules and policies pivoted into boolean flags for easy analysis."
+    description: "Dimension table for property policies. One row per listed property. An empty value means the rule is not set in Hostfully."
     columns:
       - name: property_id
         description: "Unique identifier (PK)"
@@ -997,14 +991,6 @@ models:
         description: "Whether children are welcome"
       - name: is_infant_friendly
         description: "Whether infants are welcome"
-      - name: airbnb_rule_count
-        description: "Count of rules applicable to Airbnb"
-      - name: booking_com_rule_count
-        description: "Count of rules applicable to Booking.com"
-      - name: google_rule_count
-        description: "Count of rules applicable to Google"
-      - name: is_channel_sync_consistent
-        description: "Whether rules are consistent across channels"
 
   # ---- FACT TABLES ----
 
@@ -1139,7 +1125,7 @@ models:
           - not_null
           - relationships:
               arguments:
-                to: ref('dim_properties')
+                to: ref('snp_dim_properties')
                 field: property_id
       - name: calendar_date
         description: "Date for this pricing record"

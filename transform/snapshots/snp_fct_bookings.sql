@@ -6,8 +6,8 @@
       schema='snapshots',
       unique_key='lead_id',
 
-      strategy='timestamp',
-      updated_at='lead_last_updated_at_utc',
+      strategy='check',
+      check_cols='all',
     )
 }}
 

@@ -47,7 +47,7 @@ sources:
       - name: raw_property_owner
         description: "Raw relationship mapping between owners and properties pulled from Hostfully API via dlt."
       - name: raw_property_rules
-        description: "Raw house rules and rental policies pulled from Hostfully API via dlt."
+        description: "Raw house rules set on each property pulled from Hostfully API via dlt. Properties without rules have no row."
       
       # Channel-Specific Tables
       - name: raw_property_reviews_airbnb

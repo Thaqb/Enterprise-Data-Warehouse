@@ -6,8 +6,10 @@ orders as (
     select * from {{ ref('stg_hostfully__orders') }}
 ),
 
+-- The snapshot also holds properties that were removed from Hostfully
 properties as (
-    select * from {{ ref('stg_hostfully__properties') }}
+    select * from {{ ref('snp_dim_properties') }}
+    where dbt_valid_to is null
 ),
 
 agencies as (
