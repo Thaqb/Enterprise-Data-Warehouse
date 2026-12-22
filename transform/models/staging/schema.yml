@@ -1,0 +1,1046 @@
+version: 2
+
+models:
+  # ---- BOOKINGS (hourly) ----
+  - name: stg_hostfully__leads
+    description: "Every guest request or reservation, with cleaned guest details. One row per lead."
+    columns:
+      - name: lead_id
+        description: "Unique id of the lead."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+      - name: property_id
+        description: "Property the lead is for. Can be a property that was removed from Hostfully."
+        data_type: string
+        tests:
+          - not_null
+      - name: guest_id
+        description: "Id built from the guest's email, phone and name. Empty when there is no email and either no phone or no name."
+        data_type: string
+      - name: agency_id
+        description: "Agency that owns the lead."
+        data_type: string
+        tests:
+          - not_null
+      - name: external_booking_id
+        description: "Booking id on the channel, e.g. the Airbnb confirmation code."
+        data_type: string
+      - name: lead_type
+        description: "Kind of lead: INQUIRY, BOOKING_REQUEST, BOOKING or BLOCK (blocked dates, no guest)."
+        data_type: string
+      - name: lead_source
+        description: "How the lead entered Hostfully, e.g. DIRECT_AIRBNB. HOSTFULLY_API is renamed to DIRECT_WEBSITE."
+        data_type: string
+      - name: lead_current_status
+        description: "Current status, e.g. NEW, BOOKED, CLOSED, CANCELLED, DECLINED."
+        data_type: string
+      - name: guest_first_name
+        description: "First name of the guest. Names that contain test or have 1 letter are emptied."
+        data_type: string
+      - name: guest_last_name
+        description: "Last name of the guest, cleaned the same way."
+        data_type: string
+      - name: guest_email
+        description: "Email of the guest, or the last email found in the thread's messages. Invalid, test and own company addresses are emptied."
+        data_type: string
+      - name: guest_phone_number
+        description: "Phone number as + and digits. Emptied when it has letters or fewer than 8 characters."
+        data_type: string
+      - name: guest_adult_count
+        description: "Number of adults."
+        data_type: int64
+      - name: guest_children_count
+        description: "Number of children."
+        data_type: int64
+      - name: guest_infant_count
+        description: "Number of infants."
+        data_type: int64
+      - name: guest_pet_count
+        description: "Number of pets."
+        data_type: int64
+      - name: assignee_id
+        description: "Person assigned to the lead. For an employee, this is employee_id."
+        data_type: string
+      - name: assignee_type
+        description: "Kind of assignee, e.g. EMPLOYEE."
+        data_type: string
+      - name: lead_extra_notes
+        description: "Extra notes on the lead. Can contain personal data."
+        data_type: string
+      - name: check_in_date
+        description: "Check-in date, in the property's local time."
+        data_type: date
+      - name: check_out_date
+        description: "Check-out date, in the property's local time."
+        data_type: date
+      - name: booked_at_utc
+        description: "When the lead was booked (UTC)."
+        data_type: timestamp
+      - name: lead_created_at_utc
+        description: "When the lead was created (UTC)."
+        data_type: timestamp
+      - name: lead_updated_at_utc
+        description: "When the lead last changed (UTC). Payments and order edits often don't move it."
+        data_type: timestamp
+
+  - name: stg_hostfully__orders
+    description: "Price breakdown of a lead: rent, fees, taxes and adjustments. One row per order."
+    columns:
+      - name: order_id
+        description: "Unique id of the order."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+      - name: lead_id
+        description: "Lead the order belongs to."
+        data_type: string
+        tests:
+          - not_null
+      - name: external_order_id
+        description: "Second, numeric id of the order. Not the channel's booking id."
+        data_type: string
+      - name: total_nights
+        description: "Number of nights that have a price in the order."
+        data_type: int64
+      - name: currency
+        description: "Currency of all amounts, e.g. USD or EGP."
+        data_type: string
+      - name: total_amount
+        description: "Total amount of the order in Hostfully."
+        data_type: numeric
+      - name: total_taxes_amount
+        description: "Total taxes of the order."
+        data_type: numeric
+      - name: security_deposit_amount
+        description: "Security deposit included in the reservation, if any."
+        data_type: numeric
+      - name: total_cleaning_fee
+        description: "Cleaning fees, found by fee name (English and Arabic)."
+        data_type: numeric
+      - name: total_service_fee
+        description: "Service fees, without Airbnb's host service fee."
+        data_type: numeric
+      - name: airbnb_service_fee
+        description: "Airbnb host service fee."
+        data_type: numeric
+      - name: total_pet_fee
+        description: "Pet fees."
+        data_type: numeric
+      - name: total_management_fee
+        description: "Management fees."
+        data_type: numeric
+      - name: total_other_fees
+        description: "Fees that match no other category."
+        data_type: numeric
+      - name: total_fees_amount
+        description: "All fees together. If an order has the same fee name twice, only one is counted."
+        data_type: numeric
+      - name: total_adjustments_amount
+        description: "Sum of the price adjustments made after booking."
+        data_type: numeric
+      - name: rent_gross_amount
+        description: "Rent including the rent tax."
+        data_type: numeric
+      - name: rent_net_amount
+        description: "Rent without the rent tax. No commission is taken off."
+        data_type: numeric
+      - name: rent_list_price
+        description: "List price of the rent."
+        data_type: numeric
+      - name: rent_discount
+        description: "Always empty: Hostfully sends the discount as an object, not as a number."
+        data_type: numeric
+      - name: rent_extra_guests_net_price
+        description: "Part of the net rent charged for extra guests."
+        data_type: numeric
+      - name: rent_net_price_only
+        description: "Net rent as Hostfully names it (rentNetPrice)."
+        data_type: numeric
+      - name: rent_tax_amount
+        description: "Tax on the rent."
+        data_type: numeric
+      - name: rent_taxation_rate
+        description: "Tax rate on the rent."
+        data_type: numeric
+      - name: created_at_utc
+        description: "When the order was created (UTC)."
+        data_type: timestamp
+      - name: updated_at_utc
+        description: "When the order last changed (UTC)."
+        data_type: timestamp
+
+  - name: stg_hostfully__transactions
+    description: "Payments and refunds recorded on an order. One row per transaction."
+    columns:
+      - name: transaction_id
+        description: "Unique id of the transaction."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+      - name: order_id
+        description: "Order the transaction belongs to."
+        data_type: string
+        tests:
+          - not_null
+      - name: transaction_type
+        description: "Kind of transaction, e.g. SALE (payment) or REFUND."
+        data_type: string
+      - name: transaction_status
+        description: "Result, e.g. SUCCESS or FAILURE."
+        data_type: string
+      - name: transaction_amount
+        description: "Amount of the transaction. Refunds are positive numbers too."
+        data_type: numeric
+      - name: is_manual_transaction
+        description: "Whether the transaction was recorded by hand."
+        data_type: bool
+      - name: created_at_utc
+        description: "Payment date and time, as entered in Hostfully."
+        data_type: timestamp
+
+  - name: stg_hostfully__messages
+    description: "Messages between the agency and guests. One row per message, thread and lead. Exact duplicates are removed."
+    columns:
+      - name: message_sk
+        description: "Key built from message, thread, lead and time."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+      - name: message_id
+        description: "Id of the message. Not unique: old threads repeat a message for each lead."
+        data_type: string
+        tests:
+          - not_null
+      - name: thread_id
+        description: "Conversation the message belongs to."
+        data_type: string
+        tests:
+          - not_null
+      - name: lead_id
+        description: "Lead the conversation is about."
+        data_type: string
+        tests:
+          - not_null
+      - name: message_channel
+        description: "Channel, e.g. AIRBNB, BOOKING_COM, EMAIL, SMS, WHATSAPP."
+        data_type: string
+      - name: message_status
+        description: "Delivery status, e.g. SENT, CREATED, FAILED."
+        data_type: string
+      - name: sender_type
+        description: "Who sent it, e.g. AGENCY, GUEST, SYSTEM. Can be empty."
+        data_type: string
+      - name: message_subject
+        description: "Subject line."
+        data_type: string
+      - name: message_text
+        description: "Text of the message. Can contain personal data."
+        data_type: string
+      - name: attachment_url
+        description: "URL of the first attached file."
+        data_type: string
+      - name: created_at_utc
+        description: "When the message was created (UTC)."
+        data_type: timestamp
+        tests:
+          - not_null
+
+  - name: stg_hostfully__threads
+    description: "Conversations, built from the messages. One row per thread and lead."
+    columns:
+      - name: thread_sk
+        description: "Key built from thread and lead."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+      - name: thread_id
+        description: "Id of the thread. Not unique: a few old threads cover several leads."
+        data_type: string
+        tests:
+          - not_null
+      - name: lead_id
+        description: "Lead the thread is about."
+        data_type: string
+        tests:
+          - not_null
+      - name: extracted_email
+        description: "Last email address found in the text of the thread's messages."
+        data_type: string
+      - name: created_at_utc
+        description: "Time of the first message (UTC)."
+        data_type: timestamp
+        tests:
+          - not_null
+      - name: last_updated_at_utc
+        description: "Time of the last message (UTC)."
+        data_type: timestamp
+        tests:
+          - not_null
+      - name: message_count
+        description: "Number of messages in this thread for this lead."
+        data_type: int64
+
+  # ---- PROPERTIES (daily) ----
+  - name: stg_hostfully__properties
+    description: "Properties listed in Hostfully. One row per property. Removed properties are only in snp_dim_properties."
+    columns:
+      - name: property_id
+        description: "Unique id of the property."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+      - name: agency_id
+        description: "Agency that manages the property."
+        data_type: string
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_hostfully__agencies')
+                field: agency_id
+      - name: internal_property_name
+        description: "Internal name of the property."
+        data_type: string
+        tests:
+          - not_null
+      - name: property_type
+        description: "Type of property, e.g. APARTMENT, VILLA, STUDIO."
+        data_type: string
+        tests:
+          - not_null
+      - name: listing_type
+        description: "What the guest gets, e.g. ENTIREHOME."
+        data_type: string
+      - name: room_type
+        description: "Room type, e.g. Apartment, Studio, Villa."
+        data_type: string
+      - name: business_type
+        description: "Place in the property structure, e.g. STANDALONE_PROPERTY or SUB_UNIT."
+        data_type: string
+      - name: is_active
+        description: "Whether the property is active in Hostfully."
+        data_type: bool
+      - name: size_sqm
+        description: "Size of the property, in the unit of size_unit_type."
+        data_type: numeric
+      - name: size_unit_type
+        description: "Unit of the size, e.g. SQUARE_METERS."
+        data_type: string
+      - name: bedrooms_count
+        description: "Number of bedrooms."
+        data_type: int64
+      - name: beds_count
+        description: "Number of beds."
+        data_type: int64
+      - name: bathrooms_count
+        description: "Number of bathrooms, can be a half (2.5)."
+        data_type: numeric
+      - name: number_of_floors
+        description: "Number of floors."
+        data_type: int64
+      - name: street_address
+        description: "Street address."
+        data_type: string
+      - name: address_line_2
+        description: "Second address line."
+        data_type: string
+      - name: city
+        description: "City."
+        data_type: string
+      - name: state
+        description: "State or governorate."
+        data_type: string
+      - name: zip_code
+        description: "Postal code."
+        data_type: string
+      - name: country_code
+        description: "ISO country code, e.g. EG."
+        data_type: string
+      - name: latitude
+        description: "Latitude."
+        data_type: numeric
+      - name: longitude
+        description: "Longitude."
+        data_type: numeric
+      - name: picture_url
+        description: "URL of the main picture."
+        data_type: string
+      - name: airbnb_booking_strategy
+        description: "How guests book on Airbnb: BOOKING_INQUIRY, BOOKING_REQUEST or INSTANT_BOOKING."
+        data_type: string
+      - name: allow_booking_request_out_of_lead_time
+        description: "Whether booking requests are allowed later than the booking lead time."
+        data_type: bool
+      - name: base_guests
+        description: "Number of guests included in the price."
+        data_type: int64
+      - name: booking_dot_com_booking_strategy
+        description: "How guests book on Booking.com, same values as Airbnb."
+        data_type: string
+      - name: pricing_cleaning_fee
+        description: "Default cleaning fee."
+        data_type: numeric
+      - name: pricing_cleaning_fee_tax_rate
+        description: "Tax rate on the cleaning fee."
+        data_type: numeric
+      - name: pricing_currency
+        description: "Currency of the default prices."
+        data_type: string
+      - name: pricing_daily_rate
+        description: "Default price per night."
+        data_type: numeric
+      - name: pricing_extra_guest_fee
+        description: "Fee for a guest above base_guests."
+        data_type: numeric
+      - name: pricing_full_payment_timing
+        description: "When the full payment is due, as Hostfully returns it."
+        data_type: string
+      - name: pricing_days_over_which_tax_rate_charge_ignored
+        description: "Length of stay in days above which no tax is charged."
+        data_type: int64
+      - name: booking_dot_com_active
+        description: "Whether the property is active on Booking.com."
+        data_type: bool
+      - name: booking_dot_com_active_for_agency
+        description: "Whether Booking.com is active for the agency."
+        data_type: bool
+      - name: booking_dot_com_cancellation_policy_code
+        description: "Code of the Booking.com cancellation policy."
+        data_type: string
+      - name: booking_dot_com_contact_employee_uid
+        description: "Employee who is the Booking.com contact."
+        data_type: string
+      - name: booking_dot_com_room_name
+        description: "Room name on Booking.com."
+        data_type: string
+      - name: hvmi_active
+        description: "Whether the property is active on Marriott Homes & Villas."
+        data_type: bool
+      - name: hvmi_active_for_agency
+        description: "Whether Marriott Homes & Villas is active for the agency."
+        data_type: bool
+      - name: updated_at_utc
+        description: "Time of the query, not of the last change."
+        data_type: timestamp
+
+  - name: stg_hostfully__owners
+    description: "Property owners. One row per owner."
+    columns:
+      - name: owner_id
+        description: "Unique id of the owner."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+      - name: first_name
+        description: "First name."
+        data_type: string
+      - name: last_name
+        description: "Last name."
+        data_type: string
+      - name: email
+        description: "Email address."
+        data_type: string
+      - name: phone_number
+        description: "Phone number, digits only."
+        data_type: string
+      - name: phone_area_code
+        description: "Country calling code, e.g. 20 for Egypt."
+        data_type: int64
+      - name: country
+        description: "Country, derived from the calling code for 9 countries. Otherwise Unknown."
+        data_type: string
+      - name: is_active
+        description: "Whether the owner is active in Hostfully."
+        data_type: bool
+      - name: permissions_list
+        description: "What the owner can do in Hostfully, separated by commas."
+        data_type: string
+      - name: owner_commission_rate
+        description: "Agency commission in percent (10 means 10%)."
+        data_type: numeric
+      - name: external_calendar_url
+        description: "URL of the owner's external calendar."
+        data_type: string
+      - name: picture_url
+        description: "URL of the profile picture."
+        data_type: string
+
+  - name: stg_hostfully__property_owners
+    description: "Which owner a property belongs to. One row per property."
+    columns:
+      - name: property_owner_link_id
+        description: "Key built from owner and property."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+      - name: owner_id
+        description: "Owner of the property. Empty when Hostfully has no owner for it."
+        data_type: string
+        tests:
+          - relationships:
+              arguments:
+                to: ref('stg_hostfully__owners')
+                field: owner_id
+      - name: property_id
+        description: "Property."
+        data_type: string
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_hostfully__properties')
+                field: property_id
+      - name: copy_owner_when_booking_confirmed
+        description: "Whether the owner is copied when a booking is confirmed."
+        data_type: bool
+      - name: collect_and_remit_taxes
+        description: "Whether taxes are collected and remitted for the owner."
+        data_type: bool
+      - name: owner_notes
+        description: "Notes about the owner. Can contain personal data."
+        data_type: string
+      - name: updated_at_utc
+        description: "Time of the query, not of the last change."
+        data_type: timestamp
+
+  - name: stg_hostfully__property_descriptions
+    description: "Marketing texts of each property. One row per property and language."
+    columns:
+      - name: property_description_id
+        description: "Key built from property and language."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+      - name: property_id
+        description: "Property of the text."
+        data_type: string
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_hostfully__properties')
+                field: property_id
+      - name: desc_language
+        description: "Language of the text, e.g. en_US."
+        data_type: string
+      - name: public_property_name
+        description: "Name shown to guests."
+        data_type: string
+      - name: summary
+        description: "Main description."
+        data_type: string
+      - name: short_summary
+        description: "Short summary."
+        data_type: string
+      - name: neighbourhood
+        description: "Text about the neighbourhood."
+        data_type: string
+      - name: access
+        description: "Text about guest access."
+        data_type: string
+      - name: space
+        description: "Text about the space."
+        data_type: string
+      - name: notes
+        description: "Other things to note."
+        data_type: string
+      - name: updated_at_utc
+        description: "Time of the query, not of the last change."
+        data_type: timestamp
+
+  - name: stg_hostfully__property_amenities
+    description: "Amenities of each property. One row per property and amenity."
+    columns:
+      - name: property_amenity_id
+        description: "Unique id of the amenity on this property."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+      - name: property_id
+        description: "Property that has the amenity."
+        data_type: string
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_hostfully__properties')
+                field: property_id
+      - name: amenity
+        description: "Amenity code, e.g. HAS_POOL."
+        data_type: string
+      - name: category
+        description: "Category: INDOOR, OUTDOOR, EXTRAS or FAMILY."
+        data_type: string
+      - name: description
+        description: "Free text about the amenity."
+        data_type: string
+      - name: updated_at_utc
+        description: "Time of the query, not of the last change."
+        data_type: timestamp
+
+  - name: stg_hostfully__property_rules
+    description: "House rules set on each property. One row per property and rule. Properties without rules have no row."
+    columns:
+      - name: property_rule_id
+        description: "Key built from property and rule."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+      - name: property_id
+        description: "Property that has the rule."
+        data_type: string
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_hostfully__properties')
+                field: property_id
+      - name: rule_name
+        description: "Rule code, e.g. ALLOWS_PETS, ALLOWS_SMOKING, INFANT_NOT_ALLOWED."
+        data_type: string
+      - name: updated_at_utc
+        description: "Time of the query, not of the last change."
+        data_type: timestamp
+
+  - name: stg_hostfully__property_calendar
+    description: "Price and availability per night. One row per property and date. Also holds future nights."
+    columns:
+      - name: property_calendar_id
+        description: "Key built from property and date."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+      - name: property_id
+        description: "Property of the night. Can be a property that was removed from Hostfully."
+        data_type: string
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('snp_dim_properties')
+                field: property_id
+      - name: calendar_date
+        description: "Date of the night."
+        data_type: date
+        tests:
+          - not_null
+      - name: price_amount
+        description: "Price of the night."
+        data_type: numeric
+      - name: currency
+        description: "Currency of the price."
+        data_type: string
+      - name: is_unavailable
+        description: "Whether the night can't be booked."
+        data_type: bool
+      - name: unavailability_reason
+        description: "Why it can't be booked, e.g. BOOKING, BLOCK, INQUIRY."
+        data_type: string
+      - name: min_stay_length
+        description: "Minimum stay in nights."
+        data_type: int64
+      - name: max_stay_length
+        description: "Maximum stay in nights."
+        data_type: int64
+      - name: is_available_for_check_in
+        description: "Whether guests can check in on this date."
+        data_type: bool
+      - name: is_available_for_check_out
+        description: "Whether guests can check out on this date."
+        data_type: bool
+      - name: is_adjusted_by_custom_pricing
+        description: "Whether a custom pricing period changed the price."
+        data_type: bool
+
+  # ---- CHANNELS (daily) ----
+  - name: stg_hostfully__property_channel_links
+    description: "Listings of each property on sales channels. One row per property and channel."
+    columns:
+      - name: channel_link_id
+        description: "Key built from property and channel."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+      - name: property_id
+        description: "Property of the listing."
+        data_type: string
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_hostfully__properties')
+                field: property_id
+      - name: channel_name
+        description: "Sales channel, e.g. AIRBNB, BOOKING_DOT_COM, GOOGLE."
+        data_type: string
+      - name: channel_property_url
+        description: "URL of the listing."
+        data_type: string
+      - name: updated_at_utc
+        description: "Time of the query, not of the last change."
+        data_type: timestamp
+
+  - name: stg_hostfully__airbnb_data
+    description: "Airbnb listing and average rating of each property. One row per property that has an Airbnb id."
+    columns:
+      - name: airbnb_id
+        description: "Id of the listing on Airbnb."
+        data_type: string
+      - name: property_id
+        description: "Property of the listing."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_hostfully__properties')
+                field: property_id
+      - name: is_active_for_airbnb
+        description: "Whether the property is active on Airbnb."
+        data_type: bool
+      - name: average_review_score
+        description: "Average overall rating of its Airbnb reviews (1 to 5), 2 decimals."
+        data_type: float64
+      - name: total_reviews_count
+        description: "Number of Airbnb reviews. 0 when there are none."
+        data_type: int64
+
+  - name: stg_hostfully__property_reviews_airbnb
+    description: "Airbnb guest reviews. One row per review."
+    columns:
+      - name: review_id
+        description: "Unique id of the review."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+      - name: property_id
+        description: "Property that was reviewed. Can be a property that was removed from Hostfully."
+        data_type: string
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('snp_dim_properties')
+                field: property_id
+      - name: lead_id
+        description: "Lead of the stay."
+        data_type: string
+      - name: review_date
+        description: "Date of the review."
+        data_type: date
+      - name: author_name
+        description: "Name of the guest (personal data)."
+        data_type: string
+      - name: overall_rating
+        description: "Overall rating, 1 to 5."
+        data_type: int64
+      - name: review_content
+        description: "Public review text."
+        data_type: string
+      - name: private_feedback
+        description: "Private note of the guest to the host."
+        data_type: string
+      - name: review_comments
+        description: "Comments per category, joined into one text."
+        data_type: string
+      - name: rating_accuracy
+        description: "Rating for accuracy, 1 to 5."
+        data_type: int64
+      - name: rating_cleanliness
+        description: "Rating for cleanliness, 1 to 5."
+        data_type: int64
+      - name: rating_checkin
+        description: "Rating for check-in, 1 to 5."
+        data_type: int64
+      - name: rating_value
+        description: "Rating for value, 1 to 5."
+        data_type: int64
+      - name: rating_location
+        description: "Rating for location, 1 to 5."
+        data_type: int64
+      - name: rating_communication
+        description: "Rating for communication, 1 to 5. Taken from the rating that has no category name."
+        data_type: int64
+      - name: updated_at_utc
+        description: "Time of the query, not of the last change."
+        data_type: timestamp
+
+  - name: stg_hostfully__property_reviews_booking
+    description: "Booking.com scores, not single reviews. One row per property."
+    columns:
+      - name: review_id
+        description: "Key built from the property."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+      - name: property_id
+        description: "Property of the scores. Can be a property that was removed from Hostfully."
+        data_type: string
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('snp_dim_properties')
+                field: property_id
+      - name: reply_score
+        description: "Score for replying to guests, as JSON."
+        data_type: json
+      - name: content_score
+        description: "Score of the listing's content, as JSON."
+        data_type: json
+      - name: review_score
+        description: "Overall guest review score, as JSON."
+        data_type: json
+      - name: quality_rating_score
+        description: "Quality rating of the property, as JSON."
+        data_type: json
+      - name: work_friendly_score
+        description: "Work-friendly score, as JSON."
+        data_type: json
+      - name: reply_score_value
+        description: "Score for replying to guests."
+        data_type: numeric
+      - name: content_score_value
+        description: "Content score, out of 100."
+        data_type: numeric
+      - name: review_score_value
+        description: "Overall guest review score, out of 10."
+        data_type: numeric
+      - name: quality_rating_score_value
+        description: "Quality rating, out of 5."
+        data_type: numeric
+      - name: work_friendly_score_value
+        description: "Work-friendly score, out of 100."
+        data_type: numeric
+      - name: max_score
+        description: "Maximum of the content score only (100). The other scores have their own maximum."
+        data_type: numeric
+      - name: _dlt_load_id
+        description: "dlt: id of the load that wrote the row."
+        data_type: string
+      - name: updated_at_utc
+        description: "Time of the query, not of the last change."
+        data_type: timestamp
+
+  - name: stg_hostfully__booking_dot_com_status
+    description: "Status of each property on Booking.com. One row per property. Properties not connected to Booking.com have no row."
+    columns:
+      - name: property_uid
+        description: "Property."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_hostfully__properties')
+                field: property_id
+      - name: booking_dot_com_status
+        description: "Status on Booking.com, e.g. Open / bookable, Auto closed (availability)."
+        data_type: string
+      - name: _dlt_load_id
+        description: "dlt: id of the load that wrote the row."
+        data_type: string
+      - name: updated_at_utc
+        description: "Time of the query, not of the last change."
+        data_type: timestamp
+
+  - name: stg_hostfully__property_booking_dot_com_settings
+    description: "Booking.com settings of each property. One row per property."
+    columns:
+      - name: property_uid
+        description: "Property."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_hostfully__properties')
+                field: property_id
+      - name: booking_dot_com_hotel_id
+        description: "Hotel id on Booking.com."
+        data_type: string
+      - name: booking_dot_com_room_id
+        description: "Room id on Booking.com."
+        data_type: string
+      - name: room_type
+        description: "Room type on Booking.com, e.g. Apartment, Studio, Villa."
+        data_type: string
+      - name: room_name
+        description: "Room name on Booking.com."
+        data_type: string
+      - name: booking_type
+        description: "How guests book: INSTANT_BOOKING or BOOKING_REQUEST."
+        data_type: string
+      - name: cancellation_policy_code
+        description: "Code of the Booking.com cancellation policy."
+        data_type: string
+      - name: primary_check_in_method
+        description: "Main check-in method as JSON. Can contain access details."
+        data_type: json
+      - name: alternative_check_in_method
+        description: "Second check-in method as JSON. Can contain access details."
+        data_type: json
+      - name: primary_check_in_method_type
+        description: "Type of the main check-in method, e.g. door_code, lock_box."
+        data_type: string
+      - name: primary_check_in_brand
+        description: "Brand of the lock or key box of the main method."
+        data_type: string
+      - name: alternative_check_in_method_type
+        description: "Type of the second check-in method."
+        data_type: string
+      - name: alternative_check_in_when
+        description: "When the second method applies."
+        data_type: string
+      - name: alternative_check_in_how
+        description: "How the second method works."
+        data_type: string
+      - name: primary_contact_uid
+        description: "Employee who is the main contact."
+        data_type: string
+      - name: _dlt_load_id
+        description: "dlt: id of the load that wrote the row."
+        data_type: string
+      - name: updated_at_utc
+        description: "Time of the query, not of the last change."
+        data_type: timestamp
+
+  # ---- AGENCY (every 2 weeks) ----
+  - name: stg_hostfully__agencies
+    description: "The agency account. One row per agency."
+    columns:
+      - name: agency_id
+        description: "Unique id of the agency."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+      - name: agency_name
+        description: "Name of the agency."
+        data_type: string
+        tests:
+          - not_null
+      - name: email
+        description: "Contact email."
+        data_type: string
+      - name: phone_number
+        description: "Contact phone number."
+        data_type: string
+      - name: website
+        description: "Website URL."
+        data_type: string
+      - name: base_currency
+        description: "Currency symbol of the agency, e.g. $."
+        data_type: string
+        tests:
+          - not_null
+      - name: address_line_1
+        description: "Street address."
+        data_type: string
+      - name: city
+        description: "City."
+        data_type: string
+      - name: state
+        description: "State or region."
+        data_type: string
+      - name: zip_code
+        description: "Postal code."
+        data_type: string
+      - name: country_code
+        description: "ISO country code, e.g. EG."
+        data_type: string
+
+  - name: stg_hostfully__employees
+    description: "Team members of the agency, including those removed from Hostfully. One row per employee."
+    columns:
+      - name: employee_id
+        description: "Unique id of the employee."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+      - name: agency_id
+        description: "Agency the employee belongs to."
+        data_type: string
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_hostfully__agencies')
+                field: agency_id
+      - name: full_name
+        description: "First and last name."
+        data_type: string
+      - name: email
+        description: "Email address."
+        data_type: string
+      - name: employee_role
+        description: "Role in Hostfully, e.g. MANAGER, ASSOCIATE, BOOKING_AGENT."
+        data_type: string
+      - name: phone_number
+        description: "Phone number, without the country calling code."
+        data_type: string
+      - name: phone_area_code
+        description: "Country calling code, e.g. 20 for Egypt."
+        data_type: int64
+
+  - name: stg_hostfully__promo_codes
+    description: "Discount codes. One row per promo code."
+    columns:
+      - name: promo_code_id
+        description: "Unique id of the promo code."
+        data_type: string
+        tests:
+          - unique
+          - not_null
+      - name: property_id
+        description: "Property the code is limited to, or All."
+        data_type: string
+      - name: agency_id
+        description: "Agency that owns the code."
+        data_type: string
+      - name: promo_code
+        description: "Code the guest enters."
+        data_type: string
+        tests:
+          - not_null
+      - name: discount_type
+        description: "Kind of discount: AMOUNT or PERCENT."
+        data_type: string
+      - name: discount_value
+        description: "Size of the discount: an amount or a percentage, depending on discount_type."
+        data_type: numeric
+      - name: promo_status
+        description: "Status: ACTIVE, EXPIRED, REDEEMED or DELETED."
+        data_type: string
+      - name: is_single_usage
+        description: "Whether the code can be used only once."
+        data_type: bool
+      - name: valid_from_utc
+        description: "Start of the validity period (UTC)."
+        data_type: timestamp
+      - name: valid_to_utc
+        description: "End of the validity period (UTC)."
+        data_type: timestamp
+      - name: expired_at_utc
+        description: "When the code expires (UTC)."
+        data_type: timestamp
