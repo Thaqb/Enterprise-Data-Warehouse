@@ -9,8 +9,8 @@ renamed as (
         order_uid as order_id,
 
         -- transaction details
-        type as transaction_type,   -- e.g., PAYMENT, REFUND
-        status as transaction_status, -- e.g., SUCCESS, FAILED
+        type as transaction_type,   -- e.g., SALE, REFUND
+        status as transaction_status, -- e.g., SUCCESS, FAILURE
         cast(amount as numeric) as transaction_amount,
         manual as is_manual_transaction,
 

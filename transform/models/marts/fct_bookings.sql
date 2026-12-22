@@ -74,7 +74,7 @@ final as (
         -- Calculated Metrics
         -- Average Daily Rate
         round(safe_divide(o.rent_gross_amount, o.total_nights), 2) as average_daily_rate_per_stay,
-        -- Commission
+        -- Gross rent minus net rent: this is the rent tax, not a commission
         (coalesce(o.rent_gross_amount, 0) - coalesce(o.rent_net_amount, 0)) as channel_commission_paid,
 
         -- 7. Timestamps

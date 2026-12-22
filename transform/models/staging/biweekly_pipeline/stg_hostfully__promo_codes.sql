@@ -11,7 +11,7 @@ renamed as (
 
         -- promo details
         code as promo_code,
-        type as discount_type, -- e.g., PERCENTAGE or AMOUNT
+        type as discount_type, -- PERCENT or AMOUNT
         cast(value as numeric) as discount_value,
         status as promo_status,
         single_usage as is_single_usage,

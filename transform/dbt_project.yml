@@ -20,11 +20,11 @@ models:
       +schema: dbt_staging
       +tags: ["staging"]
       hourly_pipeline:
-        +tags: ["hourly", "leads_pipeline"]
+        +tags: ["hourly"]
       biweekly_pipeline:
-        +tags: ["biweekly", "employees_pipeline"]
+        +tags: ["biweekly"]
       daily_pipeline:
-        +tags: ["daily", "properties_pipeline"]
+        +tags: ["daily"]
     marts:
       +materialized: table
       +schema: marts

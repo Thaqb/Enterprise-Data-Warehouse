@@ -1,0 +1,14 @@
+version: 2
+
+seeds:
+  - name: stg_hostfully__country_codes
+    description: "Country calling codes. dim_guests uses them to find the country of a phone number and check its format."
+    columns:
+      - name: country_name
+        description: "Name of the country."
+      - name: iso_2
+        description: "Two-letter ISO country code."
+      - name: calling_code
+        description: "Country calling code, e.g. 20 for Egypt."
+      - name: expected_regex
+        description: "Pattern of a valid phone number without the calling code. Empty when it isn't checked."
