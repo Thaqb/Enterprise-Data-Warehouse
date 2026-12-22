@@ -4,9 +4,10 @@ dbt project that turns the raw Hostfully tables in BigQuery into marts for repor
 
 | Layer | Prod dataset | Dev dataset | What |
 |---|---|---|---|
-| staging | `staging` | `dev_staging` | one view per raw table, cleaned and typed |
-| marts | `marts` | `dev_marts` | `dim_*` and `fct_*` tables for reports |
-| snapshots | `snapshots` | `dev_snapshots` | history of changes |
+| raw (read only) | `prod_hostfully` | `test_hostfully` | the tables `ingest` loads; dev has a copy |
+| staging | `prod_dbt_staging` | `test_dbt_staging` | one view per raw table, cleaned and typed |
+| marts | `marts` | `test_marts` | `dim_*` and `fct_*` tables for reports |
+| snapshots | `snapshots` | `test_snapshots` | history of changes |
 
 ## Run in dev
 1. Copy `profiles.example.yml` to `profiles.yml`.
@@ -18,10 +19,10 @@ dbt project that turns the raw Hostfully tables in BigQuery into marts for repor
    uv run dbt build
    ```
 
-Dev reads the real raw data in `prod_hostfully`, so the dev datasets hold real guest data. The `dbt-dev` account can't write to any prod dataset.
+Dev reads `test_hostfully`, a copy of `prod_hostfully` taken by hand. It doesn't update itself. All `test_*` datasets hold real guest data. The `dbt-dev` account can't write to any prod dataset.
 
 ## Rules
-- Only the target named `prod` writes to the prod datasets. Every other target gets the `dev_` prefix.
+- Only the target named `prod` writes to the prod datasets. Every other target gets the `test_` prefix.
 - Use `dbt build`, not `dbt run`: `fct_bookings` needs `snp_dim_properties` to run first.
 - Never drop the prod snapshots. Their history can't be rebuilt.
 

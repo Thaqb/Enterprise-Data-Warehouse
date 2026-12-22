@@ -3,7 +3,8 @@ version: 2
 sources:
   - name: hostfully_api
     database: cloud-data-pipeline-projects
-    schema: prod_hostfully
+    # Only prod reads the live tables. Every other target reads test_hostfully, a copy of them.
+    schema: "{{ 'prod_hostfully' if target.name == 'prod' else 'test_hostfully' }}"
     description: "Hostfully API data loaded by the ingest package (dlt)."
 
     tables:

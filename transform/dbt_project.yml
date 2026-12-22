@@ -17,7 +17,7 @@ models:
   hostfully:
     staging:
       +materialized: view
-      +schema: staging
+      +schema: dbt_staging
       +tags: ["staging"]
       hourly_pipeline:
         +tags: ["hourly", "leads_pipeline"]
@@ -29,6 +29,10 @@ models:
       +materialized: table
       +schema: marts
       +tags: ["marts"]
+
+seeds:
+  hostfully:
+    +schema: dbt_staging
 
 flags:
   require_generic_test_arguments_property: true
