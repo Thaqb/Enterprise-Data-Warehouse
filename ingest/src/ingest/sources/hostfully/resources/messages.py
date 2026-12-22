@@ -8,6 +8,7 @@ from dlt.extract.decorators import TDeferred
 from dlt.sources.helpers.rest_client.client import RESTClient
 
 from ingest.config.settings import HostfullySettings
+from ingest.sources.hostfully.resources.common import read_pages
 
 
 def messages_resource(client: RESTClient, settings: HostfullySettings) -> DltResource:
@@ -23,7 +24,7 @@ def messages_resource(client: RESTClient, settings: HostfullySettings) -> DltRes
     ) -> Iterator[list[dict]]:
         # The API ignores updatedSince here, so there is no date filter to send.
         params = {"agencyUid": settings.agency_uid, "_limit": settings.threads_page_size}
-        yield from client.paginate("threads", params=params, data_selector="threads")
+        yield from read_pages(client, "threads", params)
 
     @dlt.transformer(
         name="messages",
@@ -45,7 +46,7 @@ def messages_resource(client: RESTClient, settings: HostfullySettings) -> DltRes
 @dlt.defer  # runs in dlt's thread pool, so several threads are read at the same time
 def _messages_of(client: RESTClient, thread_uid: str, lead_uid: str, limit: int) -> list[dict]:
     params = {"threadUid": thread_uid, "_limit": limit}
-    pages = client.paginate("messages", params=params, data_selector="messages")
+    pages = read_pages(client, "messages", params)
     return [{**message, "lead_uid": lead_uid} for page in pages for message in page]
 
 

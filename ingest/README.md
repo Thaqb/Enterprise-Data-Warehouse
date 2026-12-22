@@ -40,7 +40,14 @@ uv run python -m ingest.pipelines.bookings
 
 ## Dev and prod
 
-`.dlt/config.toml` holds the dev values: Hostfully sandbox and the `dev_hostfully` dataset. For prod, override them with environment variables, for example `DATASET_NAME` and `SOURCES__HOSTFULLY__BASE_URL`. Sandbox data is refused in `prod_hostfully`.
+`.dlt/config.toml` holds the dev values: Hostfully sandbox and the `dev_hostfully` dataset. For prod, override these with environment variables. Sandbox data is refused in `prod_hostfully`.
+
+- `DATASET_NAME`
+- `SOURCES__HOSTFULLY__BASE_URL`
+- `SOURCES__HOSTFULLY__INTERNAL_BASE_URL`
+- `SOURCES__HOSTFULLY__AGENCY_UID`
+
+The sandbox sometimes answers 401 on `property-rules`, which stops `properties`. Run it again.
 
 ## Checks
 

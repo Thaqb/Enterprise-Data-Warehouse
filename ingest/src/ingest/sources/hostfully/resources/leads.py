@@ -8,6 +8,7 @@ from dlt.extract.decorators import TDeferred
 from dlt.sources.helpers.rest_client.client import RESTClient
 
 from ingest.config.settings import HostfullySettings
+from ingest.sources.hostfully.resources.common import read_pages
 
 
 def leads_resource(client: RESTClient, settings: HostfullySettings) -> DltResource:
@@ -32,7 +33,7 @@ def leads_resource(client: RESTClient, settings: HostfullySettings) -> DltResour
             "updatedSince": updated_at.last_value,
             "_limit": settings.page_size,
         }
-        for page in client.paginate("leads", params=params, data_selector="leads"):
+        for page in read_pages(client, "leads", params):
             for lead in page:
                 yield _with_assignee(client, lead)
 

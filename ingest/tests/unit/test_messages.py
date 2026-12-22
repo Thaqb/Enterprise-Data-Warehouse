@@ -74,3 +74,17 @@ def test_failed_thread_stops_the_run(fake_api):
 
     with pytest.raises(ResourceExtractionError, match="400"):
         list(messages_resource(client, SETTINGS))
+
+
+@pytest.mark.parametrize(
+    ("answers", "missing"),
+    [
+        ([(200, {"unexpected": []})], "threads"),
+        ([threads(thread("A", 10)), (200, {"unexpected": []})], "messages"),
+    ],
+)
+def test_unexpected_reply_stops_the_run(fake_api, answers, missing):
+    client, _ = fake_api(*answers)
+
+    with pytest.raises(ResourceExtractionError, match=f"no '{missing}'"):
+        list(messages_resource(client, SETTINGS))

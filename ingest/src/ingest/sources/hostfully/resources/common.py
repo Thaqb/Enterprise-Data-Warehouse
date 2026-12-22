@@ -1,6 +1,7 @@
-"""Pieces shared by the tables built with dlt's `rest_api_resources`."""
+"""Pieces shared by the tables."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from typing import Any
 
 from dlt.sources.helpers.requests import Response
 from dlt.sources.helpers.rest_client.client import RESTClient
@@ -35,6 +36,14 @@ def listed_properties(name: str, settings: HostfullySettings) -> EndpointResourc
             "response_actions": [require("properties", not_empty=True)],
         },
     }
+
+
+def read_pages(
+    client: RESTClient, name: str, params: dict[str, Any], not_empty: bool = False
+) -> Iterator[list[dict]]:
+    """The pages of an endpoint whose reply holds its rows under the endpoint's own name."""
+    hooks = {"response": [require(name, not_empty)]}
+    return client.paginate(name, params=params, data_selector=name, hooks=hooks)
 
 
 def require(key: str, not_empty: bool = False) -> Callable[..., None]:

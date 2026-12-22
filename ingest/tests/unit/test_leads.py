@@ -49,3 +49,10 @@ def test_failed_assignee_call_stops_the_run(fake_api):
 
     with pytest.raises(ResourceExtractionError, match="404"):
         list(leads_resource(client, SETTINGS))
+
+
+def test_reply_without_leads_stops_the_run(fake_api):
+    client, _ = fake_api((200, {"unexpected": []}))
+
+    with pytest.raises(ResourceExtractionError, match="no 'leads'"):
+        list(leads_resource(client, SETTINGS))

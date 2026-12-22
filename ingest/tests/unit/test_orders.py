@@ -51,3 +51,18 @@ def test_failed_property_stops_the_run(fake_api):
 
     with pytest.raises(ResourceExtractionError, match="400"):
         list(orders_resource(client, SETTINGS))
+
+
+@pytest.mark.parametrize(
+    ("answers", "missing"),
+    [
+        ([(200, {"properties": []})], "properties"),
+        ([(200, {"unexpected": []})], "properties"),
+        ([TWO_PROPERTIES, orders(), (200, {"unexpected": []})], "orders"),
+    ],
+)
+def test_unexpected_reply_stops_the_run(fake_api, answers, missing):
+    client, _ = fake_api(*answers)
+
+    with pytest.raises(ResourceExtractionError, match=f"no '{missing}'"):
+        list(orders_resource(client, SETTINGS))
