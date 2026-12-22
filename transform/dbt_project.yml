@@ -59,7 +59,7 @@ models:
 # Snapshot configuration
 snapshots:
   hostfully:
-    +target_schema: snapshots
+    +schema: snapshots
     +strategy: timestamp
     +unique_key: id
 

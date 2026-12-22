@@ -3,7 +3,7 @@
 {{
     config(
       target_database='cloud-data-pipeline-projects',
-      target_schema='snapshots',
+      schema='snapshots',
       unique_key='promo_code_id',
       strategy='check',
       check_cols=['promo_status', 'discount_value', 'valid_to_utc'],

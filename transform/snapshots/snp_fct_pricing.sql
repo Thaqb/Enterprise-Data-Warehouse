@@ -3,7 +3,7 @@
 {{
     config(
       target_database='cloud-data-pipeline-projects',
-      target_schema='snapshots',
+      schema='snapshots',
       unique_key='property_calendar_id',
 
       strategy='check',

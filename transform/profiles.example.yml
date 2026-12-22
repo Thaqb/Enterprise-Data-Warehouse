@@ -1,0 +1,13 @@
+# Copy to profiles.yml (git-ignored) and save the dbt-dev key next to it.
+# The dbt-dev account can only read prod_hostfully and write to the dev_* datasets.
+hostfully:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: service-account
+      keyfile: dbt-dev-credentials.json
+      project: cloud-data-pipeline-projects
+      dataset: dev_staging  # used by the seed; models and snapshots set their own
+      location: EU
+      threads: 4
