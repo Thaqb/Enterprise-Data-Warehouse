@@ -40,7 +40,7 @@ uv run python -m ingest.pipelines.bookings
 
 ## Dev and prod
 
-`.dlt/config.toml` holds the dev values: Hostfully sandbox and the `dev_hostfully` dataset. For prod, override these with environment variables. Sandbox data is refused in `prod_hostfully`.
+`.dlt/config.toml` holds the dev values: Hostfully sandbox and the `sandbox_hostfully` dataset. For prod, override these with environment variables. Sandbox data is refused in `prod_hostfully`.
 
 - `DATASET_NAME`
 - `SOURCES__HOSTFULLY__BASE_URL`

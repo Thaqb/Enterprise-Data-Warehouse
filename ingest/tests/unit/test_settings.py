@@ -22,7 +22,7 @@ def hostfully_env(monkeypatch):
 def test_loads_files_and_environment(hostfully_env):
     hostfully_env(SANDBOX, SANDBOX)
 
-    settings = load_settings("dev_hostfully")
+    settings = load_settings("sandbox_hostfully")
 
     assert settings.base_url == SANDBOX
     assert settings.payments_window_days == 90

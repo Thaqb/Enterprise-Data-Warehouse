@@ -1,10 +1,10 @@
-# Non-secret settings. Committed to Git. These are the DEV values (sandbox API, dev dataset).
+# Non-secret settings. Committed to Git. These are the DEV values (sandbox API, sandbox dataset).
 # Prod values are set as environment variables in the GitHub Actions workflows and override this file,
 # e.g. DATASET_NAME, SOURCES__HOSTFULLY__BASE_URL.
 # Secrets go in .dlt/secrets.toml (gitignored) or environment variables.
 # dlt reads this folder relative to the current working directory: run pipelines from ingest/.
 
-dataset_name = "dev_hostfully"
+dataset_name = "sandbox_hostfully"
 
 [runtime]
 log_level = "WARNING"

@@ -33,7 +33,7 @@ def test_run(monkeypatch, tmp_path):
     monkeypatch.setattr(run_module, "DESTINATION", "dummy")
     monkeypatch.setenv("DESTINATION__DUMMY__COMPLETED_PROB", "1")
     monkeypatch.setenv("DLT_DATA_DIR", str(tmp_path))
-    monkeypatch.setenv("DATASET_NAME", "dev_hostfully")
+    monkeypatch.setenv("DATASET_NAME", "sandbox_hostfully")
     monkeypatch.setenv("SOURCES__HOSTFULLY__API_KEY", "fake-key")
     yield
     dlt.pipeline(run_module.PIPELINE_NAME).deactivate()
@@ -80,7 +80,7 @@ def test_uses_the_names_the_saved_bookmarks_are_stored_under(fake_api, test_run,
     pipeline = dlt.current.pipeline()
     assert pipeline.pipeline_name == "hostfully_pipeline"
     assert pipeline.default_schema_name == "hostfully"
-    assert pipeline.dataset_name == "dev_hostfully"
+    assert pipeline.dataset_name == "sandbox_hostfully"
     assert "raw_employees: 1 rows" in capsys.readouterr().out
 
 
