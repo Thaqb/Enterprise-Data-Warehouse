@@ -1,0 +1,31 @@
+# Leads, orders, payments and messages that changed since the last run.
+name: bookings
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: Only for the first run, e.g. 2026-01-31T00:00:00
+        type: string
+  push: # temporary, for the tests before the merge
+    branches: [feat/gh-actions]
+    paths: [.github/workflows/bookings.yml]
+
+permissions:
+  contents: read
+  id-token: write
+
+# All pipelines share the same saved bookmarks, so they run one at a time and wait in line.
+concurrency:
+  group: hostfully-pipelines
+  queue: max
+
+jobs:
+  run:
+    uses: ./.github/workflows/run-pipeline.yml
+    with:
+      pipeline: bookings
+      dbt_select: tag:hourly+
+      # Temporary default: where the test copy of prod stopped. Orders have no bookmark in it.
+      start_date: ${{ inputs.start_date || '2026-12-22T18:00:00' }}
+    secrets: inherit

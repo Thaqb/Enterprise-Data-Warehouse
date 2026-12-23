@@ -1,0 +1,100 @@
+# Shared steps of all pipelines: ingest loads the raw tables, then dbt builds on them.
+# main uses the prod datasets and accounts. Any other branch uses the test ones.
+name: Run pipeline
+
+on:
+  workflow_call:
+    inputs:
+      pipeline:
+        description: Module name in ingest/src/ingest/pipelines
+        type: string
+        required: true
+      dbt_select:
+        description: What dbt builds after the load
+        type: string
+        required: true
+      start_date:
+        description: Only for tables without a saved bookmark, e.g. 2026-01-31T00:00:00
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+  id-token: write # keyless Google login
+
+env:
+  GCP_PROJECT: cloud-data-pipeline-projects
+  IDENTITY_PROVIDER: projects/223265052719/locations/global/workloadIdentityPools/github/providers/edw-repo
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: ${{ github.ref == 'refs/heads/main' && 'prod' || 'dev' }}
+    defaults:
+      run:
+        working-directory: ingest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --frozen --no-dev
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          project_id: ${{ env.GCP_PROJECT }}
+          workload_identity_provider: ${{ env.IDENTITY_PROVIDER }}
+          service_account: ${{ github.ref == 'refs/heads/main' && 'dlt-prod' || 'dlt-dev' }}@${{ env.GCP_PROJECT }}.iam.gserviceaccount.com
+      - name: Load the raw tables
+        env:
+          PIPELINE: ${{ inputs.pipeline }}
+          START_DATE: ${{ inputs.start_date }}
+          DATASET_NAME: ${{ github.ref == 'refs/heads/main' && 'prod_hostfully' || 'test_hostfully' }}
+          SOURCES__HOSTFULLY__BASE_URL: https://api.hostfully.com/api/v3.2/
+          SOURCES__HOSTFULLY__INTERNAL_BASE_URL: https://platform.hostfully.com/api/internal/
+          SOURCES__HOSTFULLY__AGENCY_UID: 3b129cfe-79ea-4c7a-b173-d145a0a11d3e
+          SOURCES__HOSTFULLY__API_KEY: ${{ secrets.HOSTFULLY_API_KEY }}
+        run: |
+          if [ -n "$START_DATE" ]; then export SOURCES__HOSTFULLY__START_DATE="$START_DATE"; fi
+          uv run --frozen --no-dev python -m "ingest.pipelines.$PIPELINE"
+
+  dbt:
+    needs: ingest # a failed load stops here
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ github.ref == 'refs/heads/main' && 'prod' || 'dev' }}
+    defaults:
+      run:
+        working-directory: transform
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --frozen
+      - run: uv run --frozen dbt deps
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          project_id: ${{ env.GCP_PROJECT }}
+          workload_identity_provider: ${{ env.IDENTITY_PROVIDER }}
+          service_account: ${{ github.ref == 'refs/heads/main' && 'dbt-prod' || 'dbt-dev' }}@${{ env.GCP_PROJECT }}.iam.gserviceaccount.com
+      - name: Build the models
+        env:
+          DBT_PROFILES_DIR: ${{ runner.temp }}
+          DBT_TARGET: ${{ github.ref == 'refs/heads/main' && 'prod' || 'dev' }} # only "prod" writes to the prod datasets
+          DBT_DATASET: ${{ github.ref == 'refs/heads/main' && 'prod_dbt_staging' || 'test_dbt_staging' }}
+          DBT_SELECT: ${{ inputs.dbt_select }}
+        run: |
+          cat > "$DBT_PROFILES_DIR/profiles.yml" <<EOF
+          hostfully:
+            target: $DBT_TARGET
+            outputs:
+              $DBT_TARGET:
+                type: bigquery
+                method: oauth
+                project: $GCP_PROJECT
+                dataset: $DBT_DATASET
+                location: EU
+                threads: 12
+          EOF
+          uv run --frozen dbt build --select "$DBT_SELECT"
