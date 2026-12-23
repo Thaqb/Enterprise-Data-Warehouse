@@ -1,0 +1,27 @@
+# Leads, orders, payments and messages that changed since the last run.
+name: bookings
+
+on:
+  workflow_dispatch:
+    inputs:
+      start_date:
+        description: Only for the first run, e.g. 2026-01-31T00:00:00
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+# All pipelines share the same saved bookmarks, so they run one at a time and wait in line.
+concurrency:
+  group: hostfully-pipelines
+  queue: max
+
+jobs:
+  run:
+    uses: ./.github/workflows/run-pipeline.yml
+    with:
+      pipeline: bookings
+      dbt_select: tag:hourly+
+      start_date: ${{ inputs.start_date }}
+    secrets: inherit

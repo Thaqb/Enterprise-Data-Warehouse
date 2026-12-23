@@ -1,0 +1,32 @@
+# Non-secret settings. Committed to Git. These are the DEV values (sandbox API, sandbox dataset).
+# Prod values are set as environment variables in the GitHub Actions workflows and override this file,
+# e.g. DATASET_NAME, SOURCES__HOSTFULLY__BASE_URL.
+# Secrets go in .dlt/secrets.toml (gitignored) or environment variables.
+# dlt reads this folder relative to the current working directory: run pipelines from ingest/.
+
+dataset_name = "sandbox_hostfully"
+
+[runtime]
+log_level = "WARNING"
+dlthub_telemetry = false
+
+[load]
+# Empty the staging tables after each successful load. By default they keep the last load's rows.
+truncate_staging_dataset = true
+
+[destination.bigquery]
+location = "EU"
+
+[sources.hostfully]
+base_url = "https://sandbox.hostfully.com/api/v3.2/"
+internal_base_url = "https://sandbox.hostfully.com/api/internal/"
+agency_uid = "1c509973-cd7a-44e0-bab6-f24cc2766e94"
+table_prefix = "raw_"
+
+page_size = 1000
+threads_page_size = 500
+
+start_date = "2020-01-01T00:00:00"
+payments_window_days = 90
+calendar_days_back = 7
+calendar_days_ahead = 90

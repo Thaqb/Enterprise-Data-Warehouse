@@ -1,0 +1,12 @@
+[project]
+name = "transform"
+version = "0.1.0"
+description = "Transform layer: dbt models that turn the raw Hostfully tables into marts"
+requires-python = ">=3.12"
+dependencies = [
+    "dbt-core==1.11.2",
+    "dbt-bigquery==1.11.0",
+]
+
+[tool.uv]
+package = false

@@ -1,0 +1,844 @@
+version: 2
+
+sources:
+  - name: hostfully_api
+    database: cloud-data-pipeline-projects
+    # Only prod reads the live tables. Every other target reads test_hostfully, a copy of them.
+    schema: "{{ 'prod_hostfully' if target.name == 'prod' else 'test_hostfully' }}"
+    description: "Hostfully API data loaded by the ingest package (dlt)."
+
+    tables:
+      # Core Business Entities
+      - name: raw_agency
+        description: "The agency account: contact details, currency and default times. One row per agency (key: uid). API: GET agencies. Always empty in prod, so no column exists: rental_condition."
+        columns:
+          - name: uid
+            description: "Unique id of the agency."
+            data_type: string
+          - name: name
+            description: "Name of the agency."
+            data_type: string
+          - name: agency_email_address
+            description: "Contact email of the agency."
+            data_type: string
+          - name: phone_number
+            description: "Contact phone number."
+            data_type: string
+          - name: website
+            description: "Website URL."
+            data_type: string
+          - name: address1
+            description: "Street address."
+            data_type: string
+          - name: city
+            description: "City."
+            data_type: string
+          - name: zip_code
+            description: "Postal code."
+            data_type: string
+          - name: state
+            description: "State or region."
+            data_type: string
+          - name: country_code
+            description: "ISO country code, e.g. EG."
+            data_type: string
+          - name: currency
+            description: "Currency symbol, e.g. $."
+            data_type: string
+          - name: currency_code
+            description: "ISO currency code, e.g. USD."
+            data_type: string
+          - name: default_check_in_time
+            description: "Default check-in hour (0-23)."
+            data_type: int64
+          - name: default_check_out_time
+            description: "Default check-out hour (0-23)."
+            data_type: int64
+          - name: agency_confirmed
+            description: "Whether Hostfully has confirmed the agency."
+            data_type: bool
+          - name: _dlt_load_id
+            description: "dlt: id of the load that wrote the row."
+            data_type: string
+          - name: _dlt_id
+            description: "dlt: unique id of the row."
+            data_type: string
+
+      - name: raw_employees
+        description: "Team members of the agency. One row per employee (key: uid). Employees removed in Hostfully keep their last row. API: GET employees."
+        columns:
+          - name: uid
+            description: "Unique id of the employee."
+            data_type: string
+          - name: agency_uid
+            description: "Agency the employee belongs to (raw_agency.uid)."
+            data_type: string
+          - name: best_profile
+            description: "Display name of the employee."
+            data_type: string
+          - name: email
+            description: "Email address."
+            data_type: string
+          - name: picture_url
+            description: "URL of the profile picture."
+            data_type: string
+          - name: role
+            description: "Role in Hostfully: MANAGER, ASSOCIATE, BOOKING_AGENT or PROPERTY_SALES_MANAGER."
+            data_type: string
+          - name: first_name
+            description: "First name."
+            data_type: string
+          - name: last_name
+            description: "Last name."
+            data_type: string
+          - name: phone_number
+            description: "Phone number, without the country calling code."
+            data_type: string
+          - name: phone_area_code
+            description: "Country calling code, e.g. 20 for Egypt."
+            data_type: int64
+          - name: color_code
+            description: "Hex color of the employee in the Hostfully UI."
+            data_type: string
+          - name: _dlt_load_id
+            description: "dlt: id of the load that wrote the row."
+            data_type: string
+          - name: _dlt_id
+            description: "dlt: unique id of the row."
+            data_type: string
+
+      - name: raw_leads
+        description: "Every guest request or reservation: inquiries, booking requests, bookings and blocked dates. One row per lead (key: uid). Leads deleted in Hostfully keep their last row. API: GET leads, plus GET leads/{uid} for a missing assignee. Always empty in prod, so no column exists: unit_uid."
+        columns:
+          - name: uid
+            description: "Unique id of the lead."
+            data_type: string
+          - name: property_uid
+            description: "Property the lead is for (raw_properties.uid). Properties removed from Hostfully are not in raw_properties."
+            data_type: string
+          - name: agency_uid
+            description: "Agency that owns the lead (raw_agency.uid)."
+            data_type: string
+          - name: type
+            description: "Kind of lead: INQUIRY, BOOKING_REQUEST, BOOKING or BLOCK (blocked dates, no guest)."
+            data_type: string
+          - name: status
+            description: "Current status: NEW, PENDING, PENDING_APPROVED, ON_HOLD, BOOKED, CLOSED, CANCELLED, DECLINED, IGNORED, BLOCKED, DUPLICATE or SAMPLE."
+            data_type: string
+          - name: source
+            description: "How the lead entered Hostfully, e.g. DIRECT_AIRBNB, DIRECT_BOOKINGDOTCOM, HOSTFULLY_UI, HOSTFULLY_API, HOSTFULLY_DBS."
+            data_type: string
+          - name: channel
+            description: "Sales channel, e.g. AIRBNB, BOOKING_COM, HOSTFULLY."
+            data_type: string
+          - name: check_in_zoned_date_time
+            description: "Check-in as an exact moment (UTC)."
+            data_type: timestamp
+          - name: check_out_zoned_date_time
+            description: "Check-out as an exact moment (UTC)."
+            data_type: timestamp
+          - name: check_in_local_date_time
+            description: "Check-in in the property's local time. The type says UTC, but the value is local time."
+            data_type: timestamp
+          - name: check_out_local_date_time
+            description: "Check-out in the property's local time. The type says UTC, but the value is local time."
+            data_type: timestamp
+          - name: booked_utc_date_time
+            description: "When the lead was booked (UTC)."
+            data_type: timestamp
+          - name: external_booking_id
+            description: "Booking id on the channel, e.g. the Airbnb confirmation code."
+            data_type: string
+          - name: guest_information
+            description: "Guest details as JSON (personal data): name, email, phone, address, passport, counts of adults, children, infants and pets, arrival and departure times, preferred currency and locale."
+            data_type: json
+          - name: assignee
+            description: "Person assigned to the lead as JSON: uid and type (EMPLOYEE, OWNER or AGENT). An employee's uid is raw_employees.uid."
+            data_type: json
+          - name: metadata
+            description: "JSON with createdUtcDateTime, updatedUtcDateTime (the load bookmark) and creationCircumstances."
+            data_type: json
+          - name: notes
+            description: "Notes on the lead. Can contain personal data."
+            data_type: string
+          - name: extra_notes
+            description: "Extra notes on the lead. Can contain personal data."
+            data_type: string
+          - name: referrer
+            description: "Referrer of the lead. Rarely filled."
+            data_type: string
+          - name: _dlt_load_id
+            description: "dlt: id of the load that wrote the row."
+            data_type: string
+          - name: _dlt_id
+            description: "dlt: unique id of the row."
+            data_type: string
+
+      - name: raw_messages
+        description: "Messages between the agency and guests. One row per message, thread and lead (key: uid, thread_uid, lead_uid). API: GET threads, then GET messages per updated thread."
+        columns:
+          - name: uid
+            description: "Unique id of the message."
+            data_type: string
+          - name: thread_uid
+            description: "Conversation the message belongs to."
+            data_type: string
+          - name: lead_uid
+            description: "Lead the conversation is about (raw_leads.uid). Added by the pipeline from the thread's LEAD participant."
+            data_type: string
+          - name: created_utc_date_time
+            description: "When the message was created (UTC)."
+            data_type: timestamp
+          - name: status
+            description: "Delivery status: CREATED, PENDING, SENT or FAILED."
+            data_type: string
+          - name: type
+            description: "Message channel: AIRBNB, BOOKING_COM, VRBO, EMAIL, SMS, WHATSAPP or HOSTFULLY_PMP."
+            data_type: string
+          - name: sender_type
+            description: "Who sent it: AGENCY, GUEST, SYSTEM, OWNER or UNKNOWN_AIRBNB_USER. Can be empty."
+            data_type: string
+          - name: content
+            description: "Message as JSON: subject and text. Can contain personal data."
+            data_type: json
+          - name: attachments
+            description: "JSON list of files: uid, uri, fileName, contentType and type."
+            data_type: json
+          - name: _dlt_load_id
+            description: "dlt: id of the load that wrote the row."
+            data_type: string
+          - name: _dlt_id
+            description: "dlt: unique id of the row."
+            data_type: string
+
+      - name: raw_orders
+        description: "Price breakdown of a lead: rent, fees, taxes and channel commission. One row per order (key: uid). Orders deleted in Hostfully keep their last row. API: GET orders per listed property."
+        columns:
+          - name: uid
+            description: "Unique id of the order."
+            data_type: string
+          - name: lead_uid
+            description: "Lead the order belongs to (raw_leads.uid)."
+            data_type: string
+          - name: external_order_id
+            description: "Second, numeric id of the order. Not the channel's booking id."
+            data_type: string
+          - name: creation_utc_date_time
+            description: "When the order was created (UTC)."
+            data_type: timestamp
+          - name: updated_utc_date_time
+            description: "When the order last changed (UTC). Load bookmark."
+            data_type: timestamp
+          - name: currency
+            description: "Currency of all amounts, e.g. USD or EGP."
+            data_type: string
+          - name: rent
+            description: "Rent as JSON: rentNetPrice, extraGuestsNetPrice, listPrice, discount, netPrice, taxationRate, taxAmount, grossPrice, rateMultiplierAmount, and rentBreakdowns with the amount per night."
+            data_type: json
+          - name: fees
+            description: "Fees as JSON: cleaningFee (one object) and otherFees (list). Each has name, amountType, netPrice, taxationRate, taxAmount, grossAmount and grossPrice."
+            data_type: json
+          - name: services
+            description: "JSON list of extra services: title, quantity and grossPrice."
+            data_type: json
+          - name: security_deposit
+            description: "Security deposit included in the reservation, if any. Deposits due at check-in are not included."
+            data_type: float64
+          - name: adjustments
+            description: "JSON list of price adjustments: amount and isPaid."
+            data_type: json
+          - name: adjustment_items
+            description: "JSON list with the details of adjustments: transactionType (CHARGE or REFUND), adjustmentType (RENT, TAX, FEE, SERVICE or RESOLUTION), amount, note and createdUtcDateTime."
+            data_type: json
+          - name: channel_commission
+            description: "Commission of the sales channel as JSON: amount."
+            data_type: json
+          - name: rate_multiplier
+            description: "Rate multiplier of the order, as the API returns it."
+            data_type: float64
+          - name: total_taxes_amount
+            description: "Total taxes of the order."
+            data_type: float64
+          - name: total_amount
+            description: "Total amount of the order."
+            data_type: float64
+          - name: _dlt_load_id
+            description: "dlt: id of the load that wrote the row."
+            data_type: string
+          - name: _dlt_id
+            description: "dlt: unique id of the row."
+            data_type: string
+
+      - name: raw_transactions
+        description: "Payments and refunds recorded on an order. One row per transaction (key: uid). Payments deleted in Hostfully are removed here too when their order is checked again. API: GET transactions per order. Always empty in prod, so no column exists: error_message."
+        columns:
+          - name: uid
+            description: "Unique id of the transaction."
+            data_type: string
+          - name: order_uid
+            description: "Order the transaction belongs to (raw_orders.uid). Added by the pipeline."
+            data_type: string
+          - name: transaction_id
+            description: "Id of the transaction given by the payment provider or typed by hand."
+            data_type: string
+          - name: reference_transaction_id
+            description: "Id of a related transaction. Rarely filled."
+            data_type: string
+          - name: created_zoned_date_time
+            description: "Payment date and time, as entered in Hostfully. Not when it was saved."
+            data_type: timestamp
+          - name: type
+            description: "Kind of transaction, e.g. SALE (payment) or REFUND."
+            data_type: string
+          - name: status
+            description: "Result: SUCCESS, FAILURE or UNCAPTURED."
+            data_type: string
+          - name: amount
+            description: "Amount of the transaction."
+            data_type: float64
+          - name: manual
+            description: "Whether the transaction was recorded by hand."
+            data_type: bool
+          - name: notes
+            description: "Notes on the transaction. Can contain personal data."
+            data_type: string
+          - name: transaction_fees
+            description: "JSON list of fees on the transaction: label and amount."
+            data_type: json
+          - name: no_payments
+            description: "Technical marker of the new ingest package, always empty: ignore it. The column exists once that package has loaded the table."
+            data_type: bool
+          - name: _dlt_load_id
+            description: "dlt: id of the load that wrote the row."
+            data_type: string
+          - name: _dlt_id
+            description: "dlt: unique id of the row."
+            data_type: string
+
+      - name: raw_owners
+        description: "Property owners. One row per owner (key: uid). Replaced on every load. API: GET owners. Always empty in prod, so no column exists: website, airbnb_user_id, european_tax_settings."
+        columns:
+          - name: uid
+            description: "Unique id of the owner."
+            data_type: string
+          - name: email
+            description: "Email address."
+            data_type: string
+          - name: first_name
+            description: "First name."
+            data_type: string
+          - name: last_name
+            description: "Last name."
+            data_type: string
+          - name: business_name
+            description: "Company name of the owner."
+            data_type: string
+          - name: is_active
+            description: "Whether the owner is active in Hostfully."
+            data_type: bool
+          - name: phone_number_area_code
+            description: "Country calling code of the phone number."
+            data_type: int64
+          - name: phone_number
+            description: "Phone number."
+            data_type: string
+          - name: picture_url
+            description: "URL of the profile picture."
+            data_type: string
+          - name: country
+            description: "ISO country code of the owner."
+            data_type: string
+          - name: preferred_locale
+            description: "Preferred language, e.g. en_US."
+            data_type: string
+          - name: external_calendar_url
+            description: "URL of the owner's external calendar."
+            data_type: string
+          - name: cc_emails
+            description: "Email addresses to copy on emails to the owner."
+            data_type: string
+          - name: permission_types
+            description: "JSON list of what the owner can do in Hostfully, e.g. READING_CALENDAR or CREATING_BLOCKS."
+            data_type: json
+          - name: agency_commission_rate
+            description: "Agency commission in percent (10 means 10%)."
+            data_type: float64
+          - name: _dlt_load_id
+            description: "dlt: id of the load that wrote the row."
+            data_type: string
+          - name: _dlt_id
+            description: "dlt: unique id of the row."
+            data_type: string
+
+      - name: raw_promo_codes
+        description: "Discount codes. One row per promo code (key: uid). Codes removed in Hostfully keep their last row. API: GET promo-codes."
+        columns:
+          - name: uid
+            description: "Unique id of the promo code."
+            data_type: string
+          - name: agency_uid
+            description: "Agency that owns the code (raw_agency.uid)."
+            data_type: string
+          - name: property_uid
+            description: "Property the code is limited to (raw_properties.uid). Empty means no single property."
+            data_type: string
+          - name: code
+            description: "Code the guest enters."
+            data_type: string
+          - name: status
+            description: "Status: ACTIVE, EXPIRED, REDEEMED or DELETED."
+            data_type: string
+          - name: type
+            description: "Kind of discount: AMOUNT or PERCENT."
+            data_type: string
+          - name: value
+            description: "Size of the discount: an amount or a percentage, depending on type."
+            data_type: float64
+          - name: currency
+            description: "Currency of the discount."
+            data_type: string
+          - name: single_usage
+            description: "Whether the code can be used only once."
+            data_type: bool
+          - name: valid_from_zoned_date_time
+            description: "Start of the validity period."
+            data_type: timestamp
+          - name: valid_to_zoned_date_time
+            description: "End of the validity period."
+            data_type: timestamp
+          - name: expiration_zoned_date_time
+            description: "When the code expires."
+            data_type: timestamp
+          - name: valid_from_utc_date_time
+            description: "Start of the validity period (UTC). Same value as valid_from_zoned_date_time."
+            data_type: timestamp
+          - name: valid_to_utc_date_time
+            description: "End of the validity period (UTC)."
+            data_type: timestamp
+          - name: expiration_utc_date_time
+            description: "When the code expires (UTC)."
+            data_type: timestamp
+          - name: _dlt_load_id
+            description: "dlt: id of the load that wrote the row."
+            data_type: string
+          - name: _dlt_id
+            description: "dlt: unique id of the row."
+            data_type: string
+
+      # Property-Related Tables
+      - name: raw_properties
+        description: "Properties listed in Hostfully. One row per property (key: uid). Replaced on every load, so removed properties are only in snp_dim_properties. API: GET properties. Always empty in prod, so no column exists: rental_license_number, rental_license_expiration_date, external_id, accounting_id, agent_uid, booking_notes, extra_notes, integrations_data, guide_book_url, guide_book_recs_only_url."
+        columns:
+          - name: uid
+            description: "Unique id of the property."
+            data_type: string
+          - name: agency_uid
+            description: "Agency that manages the property (raw_agency.uid)."
+            data_type: string
+          - name: name
+            description: "Internal name of the property."
+            data_type: string
+          - name: address
+            description: "Address as JSON: address, address2, city, state, zipCode, countryCode, latitude and longitude."
+            data_type: json
+          - name: time_zone
+            description: "Time zone of the property, e.g. Africa/Cairo."
+            data_type: string
+          - name: property_type
+            description: "Type of property, e.g. APARTMENT, VILLA, STUDIO."
+            data_type: string
+          - name: listing_type
+            description: "What the guest gets, e.g. ENTIREHOME or PRIVATEROOM."
+            data_type: string
+          - name: room_type
+            description: "Room type, e.g. Apartment, Studio, Villa."
+            data_type: string
+          - name: business_type
+            description: "Place in the property structure, e.g. STANDALONE_PROPERTY or SUB_UNIT."
+            data_type: string
+          - name: is_active
+            description: "Whether the property is active in Hostfully."
+            data_type: bool
+          - name: picture_link
+            description: "URL of the main picture."
+            data_type: string
+          - name: web_link
+            description: "URL of the property's web page."
+            data_type: string
+          - name: bedrooms
+            description: "Number of bedrooms."
+            data_type: int64
+          - name: beds
+            description: "Number of beds."
+            data_type: int64
+          - name: bathrooms
+            description: "Number of bathrooms as text, can be a half (2.5)."
+            data_type: string
+          - name: number_of_floors
+            description: "Number of floors."
+            data_type: int64
+          - name: area
+            description: "Size as JSON: size and unitType (SQUARE_METERS or SQUARE_FEET)."
+            data_type: json
+          - name: availability
+            description: "Booking rules as JSON: guest limits, minimum and maximum stay, booking window, lead time, turnover days, check-in and check-out hours, and booking strategy per channel."
+            data_type: json
+          - name: pricing
+            description: "Default prices as JSON: currency, dailyRate, weekendAdjustmentRate, taxRate, securityDeposit, cleaningFee, cleaningFeeTaxRate, extraGuestFee and payment terms."
+            data_type: json
+          - name: airbnb_data
+            description: "Airbnb settings as JSON: active, activeForAgency, airbnbId, cancellationPolicy, check-in option and non-refundable rate."
+            data_type: json
+          - name: booking_dot_com_data
+            description: "Booking.com settings as JSON: active, activeForAgency, roomName, contactEmployeeUid and cancellationPolicyCode."
+            data_type: json
+          - name: hvmi_data
+            description: "Marriott Homes & Villas settings as JSON: active and activeForAgency."
+            data_type: json
+          - name: vrbo_data
+            description: "Vrbo settings as JSON: active, activeForAgency, cancellationPolicy, customPolicies and promotions."
+            data_type: json
+          - name: show_property_exact_location
+            description: "Whether the exact location is shown to guests."
+            data_type: bool
+          - name: use_minimum_price_rule
+            description: "Whether a minimum price rule is used."
+            data_type: bool
+          - name: cancellation_policy
+            description: "Cancellation policy text."
+            data_type: string
+          - name: owner_notes
+            description: "Notes about the owner. Can contain personal data."
+            data_type: string
+          - name: wifi_network
+            description: "Wi-Fi network name."
+            data_type: string
+          - name: wifi_password
+            description: "Wi-Fi password. Sensitive: don't use it in models."
+            data_type: string
+          - name: updated_utc_date_time
+            description: "When the property last changed (UTC)."
+            data_type: timestamp
+          - name: _dlt_load_id
+            description: "dlt: id of the load that wrote the row."
+            data_type: string
+          - name: _dlt_id
+            description: "dlt: unique id of the row."
+            data_type: string
+
+      - name: raw_property_amenities
+        description: "Amenities of each property. One row per property and amenity (key: uid). Replaced on every load. API: GET amenities per property. Always empty in prod, so no column exists: price, charge_frequency."
+        columns:
+          - name: uid
+            description: "Unique id of the amenity on this property."
+            data_type: string
+          - name: property_uid
+            description: "Property that has the amenity (raw_properties.uid)."
+            data_type: string
+          - name: amenity
+            description: "Amenity code, e.g. HAS_POOL."
+            data_type: string
+          - name: category
+            description: "Category: INDOOR, OUTDOOR, EXTRAS or FAMILY."
+            data_type: string
+          - name: description
+            description: "Free text about the amenity."
+            data_type: string
+          - name: _dlt_load_id
+            description: "dlt: id of the load that wrote the row."
+            data_type: string
+          - name: _dlt_id
+            description: "dlt: unique id of the row."
+            data_type: string
+
+      - name: raw_property_calendar
+        description: "Price and availability per night. One row per property and date (key: property_uid, date). Removed properties keep their past nights. API: GET property-calendar per property. Always empty in prod, so no column exists: note, availability__notes."
+        columns:
+          - name: property_uid
+            description: "Property of the night (raw_properties.uid). Added by the pipeline."
+            data_type: string
+          - name: date
+            description: "Night as text, YYYY-MM-DD."
+            data_type: string
+          - name: pricing__value
+            description: "Price of the night."
+            data_type: float64
+          - name: pricing__currency
+            description: "Currency of the price, e.g. USD or EGP."
+            data_type: string
+          - name: availability__unavailable
+            description: "Whether the night can't be booked."
+            data_type: bool
+          - name: availability__unavailability_reason
+            description: "Why it can't be booked: BOOKING, INQUIRY, BLOCK, BLOCK_BY_OWNER, PROPERTY_AVAILABILITY_SETTINGS or OTHER."
+            data_type: string
+          - name: availability__available_for_check_in
+            description: "Whether guests can check in on this date."
+            data_type: bool
+          - name: availability__available_for_check_out
+            description: "Whether guests can check out on this date."
+            data_type: bool
+          - name: availability__minimum_stay_length
+            description: "Minimum stay in nights."
+            data_type: int64
+          - name: availability__maximum_stay_length
+            description: "Maximum stay in nights."
+            data_type: int64
+          - name: adjusted_by_custom_pricing_period
+            description: "Whether a custom pricing period changed the price."
+            data_type: bool
+          - name: _dlt_load_id
+            description: "dlt: id of the load that wrote the row."
+            data_type: string
+          - name: _dlt_id
+            description: "dlt: unique id of the row."
+            data_type: string
+
+      - name: raw_property_channel_links
+        description: "Listings of each property on sales channels. One row per property and channel (no id of its own). Replaced on every load. API: GET property-channel-links per property."
+        columns:
+          - name: property_uid
+            description: "Property of the listing (raw_properties.uid)."
+            data_type: string
+          - name: channel
+            description: "Sales channel, e.g. AIRBNB, BOOKING_DOT_COM, GOOGLE."
+            data_type: string
+          - name: url
+            description: "URL of the listing."
+            data_type: string
+          - name: channel_id
+            description: "Id of the listing on the channel."
+            data_type: string
+          - name: _dlt_load_id
+            description: "dlt: id of the load that wrote the row."
+            data_type: string
+          - name: _dlt_id
+            description: "dlt: unique id of the row."
+            data_type: string
+
+      - name: raw_property_descriptions
+        description: "Marketing texts of each property. One row per property and language (key: _properties_uid, locale). Replaced on every load. API: GET property-descriptions per property. Always empty in prod, so no column exists: transit, interaction, house_manual, property_uid."
+        columns:
+          - name: _properties_uid
+            description: "Property of the text (raw_properties.uid). Added by the pipeline."
+            data_type: string
+          - name: locale
+            description: "Language of the text, e.g. en_US."
+            data_type: string
+          - name: name
+            description: "Public name of the property."
+            data_type: string
+          - name: short_summary
+            description: "Short summary."
+            data_type: string
+          - name: summary
+            description: "Main description."
+            data_type: string
+          - name: space
+            description: "Text about the space."
+            data_type: string
+          - name: access
+            description: "Text about guest access."
+            data_type: string
+          - name: neighbourhood
+            description: "Text about the neighbourhood."
+            data_type: string
+          - name: notes
+            description: "Other things to note."
+            data_type: string
+          - name: _dlt_load_id
+            description: "dlt: id of the load that wrote the row."
+            data_type: string
+          - name: _dlt_id
+            description: "dlt: unique id of the row."
+            data_type: string
+
+      - name: raw_property_owner
+        description: "Which owner a property belongs to. One row per property (key: property_uid). Replaced on every load. API: GET property-ownership per property."
+        columns:
+          - name: property_uid
+            description: "Property (raw_properties.uid)."
+            data_type: string
+          - name: owner
+            description: "Owner as JSON (personal data): uid (raw_owners.uid), name, contact details, permissions and agencyCommissionRate. Can be empty."
+            data_type: json
+          - name: copy_owner_when_booking_confirmed
+            description: "Whether the owner is copied when a booking is confirmed."
+            data_type: bool
+          - name: collect_and_remit_taxes
+            description: "Whether taxes are collected and remitted for the owner."
+            data_type: bool
+          - name: owner_notes
+            description: "Notes about the owner. Can contain personal data."
+            data_type: string
+          - name: _dlt_load_id
+            description: "dlt: id of the load that wrote the row."
+            data_type: string
+          - name: _dlt_id
+            description: "dlt: unique id of the row."
+            data_type: string
+
+      - name: raw_property_rules
+        description: "House rules set on each property. One row per property and rule. Properties without rules have no row. Replaced on every load. API: GET property-rules per property. The old pipeline loaded the list of possible rules instead."
+        columns:
+          - name: uid
+            description: "Unique id of the rule on this property. New ingest package only."
+            data_type: string
+          - name: _properties_uid
+            description: "Property that has the rule (raw_properties.uid). Added by the pipeline."
+            data_type: string
+          - name: property_uid
+            description: "Property that has the rule, as the API returns it. New ingest package only."
+            data_type: string
+          - name: rule
+            description: "Rule code: ALLOWS_PETS, ALLOWS_PETS_BY_ARRANGEMENT, CHILDREN_NOT_ALLOWED, INFANT_NOT_ALLOWED, ALLOWS_SMOKING, IS_FAMILY_FRIENDLY or IS_EVENT_FRIENDLY."
+            data_type: string
+          - name: description
+            description: "Free text about the rule. New ingest package only."
+            data_type: string
+          - name: channels
+            description: "JSON of the channels that support the rule. Old pipeline only: always empty with the new ingest package."
+            data_type: json
+          - name: _dlt_load_id
+            description: "dlt: id of the load that wrote the row."
+            data_type: string
+          - name: _dlt_id
+            description: "dlt: unique id of the row."
+            data_type: string
+
+      # Channel-Specific Tables
+      - name: raw_property_reviews_airbnb
+        description: "Airbnb guest reviews. One row per review (key: uid). Removed properties keep their reviews. Internal API: guest-review/airbnb per property."
+        columns:
+          - name: uid
+            description: "Unique id of the review."
+            data_type: string
+          - name: property_uid
+            description: "Property that was reviewed (raw_properties.uid). Added by the pipeline."
+            data_type: string
+          - name: lead_uid
+            description: "Lead of the stay (raw_leads.uid)."
+            data_type: string
+          - name: creation_date
+            description: "Date of the review as text, YYYY-MM-DD."
+            data_type: string
+          - name: booking_date_check_in
+            description: "Check-in date of the stay as text, YYYY-MM-DD."
+            data_type: string
+          - name: booking_date_check_out
+            description: "Check-out date of the stay as text, YYYY-MM-DD."
+            data_type: string
+          - name: guest_name
+            description: "Name of the guest (personal data)."
+            data_type: string
+          - name: rating
+            description: "Overall rating, 1 to 5."
+            data_type: int64
+          - name: rating_categories
+            description: "JSON list of ratings per category: category, rate, comment and reviewCategoryTags."
+            data_type: json
+          - name: public_review
+            description: "Public review text."
+            data_type: string
+          - name: private_note
+            description: "Private note of the guest to the host."
+            data_type: string
+          - name: response
+            description: "Reply to the review as JSON: author, content and responseDateTimeUtc."
+            data_type: json
+          - name: actions_available
+            description: "JSON list of actions possible on the review."
+            data_type: json
+          - name: _dlt_load_id
+            description: "dlt: id of the load that wrote the row."
+            data_type: string
+          - name: _dlt_id
+            description: "dlt: unique id of the row."
+            data_type: string
+
+      - name: raw_property_reviews_booking
+        description: "Booking.com scores, not single reviews. One row per property (key: property_uid). Properties not connected to Booking.com get no new row. Every score is JSON: score, maxScore and areaAverageScore. Internal API: bookingdotcom/properties/property-scores."
+        columns:
+          - name: property_uid
+            description: "Property of the scores (raw_properties.uid). Added by the pipeline."
+            data_type: string
+          - name: review_score
+            description: "Overall guest review score."
+            data_type: json
+          - name: content_score
+            description: "Score of the listing's content."
+            data_type: json
+          - name: quality_rating_score
+            description: "Quality rating of the property."
+            data_type: json
+          - name: reply_score
+            description: "Score for replying to guests."
+            data_type: json
+          - name: work_friendly_score
+            description: "Work-friendly score."
+            data_type: json
+          - name: _dlt_load_id
+            description: "dlt: id of the load that wrote the row."
+            data_type: string
+          - name: _dlt_id
+            description: "dlt: unique id of the row."
+            data_type: string
+
+      - name: raw_booking_dot_com_status
+        description: "Status of each property on Booking.com. One row per property (key: uid). Properties not connected to Booking.com have no row. Replaced on every load. Internal API: bookingdotcom-operations/property-status."
+        columns:
+          - name: uid
+            description: "Property (raw_properties.uid)."
+            data_type: string
+          - name: status
+            description: "Status on Booking.com, e.g. Open / bookable, Auto closed (availability), End of contract."
+            data_type: string
+          - name: _dlt_load_id
+            description: "dlt: id of the load that wrote the row."
+            data_type: string
+          - name: _dlt_id
+            description: "dlt: unique id of the row."
+            data_type: string
+
+      - name: raw_property_booking_dot_com_settings
+        description: "Booking.com settings of each property. One row per property (key: _properties_uid). Replaced on every load. Internal API: properties/{uid}/main-settings. Always empty in prod, so no column exists: rate_id, mobile_discount, french_tax_settings, brazilian_tax_settings, invoice_settings."
+        columns:
+          - name: _properties_uid
+            description: "Property (raw_properties.uid). Added by the pipeline."
+            data_type: string
+          - name: hotel_id
+            description: "Hotel id on Booking.com."
+            data_type: string
+          - name: room_id
+            description: "Room id on Booking.com."
+            data_type: string
+          - name: room_type
+            description: "Room type on Booking.com, e.g. Apartment, Studio, Villa."
+            data_type: string
+          - name: room_name
+            description: "Room name on Booking.com."
+            data_type: string
+          - name: booking_type
+            description: "How guests book: INSTANT_BOOKING or BOOKING_REQUEST."
+            data_type: string
+          - name: primary_contact_uid
+            description: "Employee who is the main contact (raw_employees.uid)."
+            data_type: string
+          - name: cancellation_policy_code
+            description: "Code of the Booking.com cancellation policy."
+            data_type: int64
+          - name: primary_check_in_method
+            description: "Main check-in method as JSON: type (e.g. door_code, lock_box), text, how, when, brandName and identifier. Can contain access details."
+            data_type: json
+          - name: alternative_check_in_method
+            description: "Second check-in method, same JSON fields as primary_check_in_method."
+            data_type: json
+          - name: promotions
+            description: "JSON list of promotions: type and amount."
+            data_type: json
+          - name: _dlt_load_id
+            description: "dlt: id of the load that wrote the row."
+            data_type: string
+          - name: _dlt_id
+            description: "dlt: unique id of the row."
+            data_type: string

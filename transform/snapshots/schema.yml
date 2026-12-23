@@ -1,0 +1,15 @@
+version: 2
+
+# Every snapshot has the columns of its model plus dbt_valid_from and dbt_valid_to.
+# The current version of a row has an empty dbt_valid_to.
+snapshots:
+  - name: snp_dim_properties
+    description: "History of dim_properties. A new version is saved when any column changes. Properties removed from Hostfully keep their last version as current."
+  - name: snp_fct_bookings
+    description: "History of fct_bookings. A new version is saved when any column changes."
+  - name: snp_fct_pricing
+    description: "History of fct_pricing. A new version is saved when any column changes."
+  - name: snp_hostfully__promo_codes
+    description: "History of promo codes. A new version is saved when the status, discount value or end date changes."
+  - name: snp_hostfully__transactions
+    description: "History of payments and refunds. A payment without a current version was deleted in Hostfully."

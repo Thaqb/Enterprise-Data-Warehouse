@@ -1,0 +1,38 @@
+name: 'hostfully'
+version: '1.0.0'
+profile: 'hostfully'
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# The tags follow the ingest pipelines: hourly = bookings, daily = properties, biweekly = agency.
+# "tag:daily+" also selects everything built on top of the daily tables.
+models:
+  hostfully:
+    staging:
+      +materialized: view
+      +schema: dbt_staging
+      +tags: ["staging"]
+      hourly_pipeline:
+        +tags: ["hourly"]
+      biweekly_pipeline:
+        +tags: ["biweekly"]
+      daily_pipeline:
+        +tags: ["daily"]
+    marts:
+      +materialized: table
+      +schema: marts
+      +tags: ["marts"]
+
+seeds:
+  hostfully:
+    +schema: dbt_staging
+
+flags:
+  require_generic_test_arguments_property: true

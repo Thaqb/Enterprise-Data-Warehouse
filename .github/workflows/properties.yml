@@ -1,0 +1,22 @@
+# Listed properties with their details, calendar and reviews.
+name: properties
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+# All pipelines share the same saved bookmarks, so they run one at a time and wait in line.
+concurrency:
+  group: hostfully-pipelines
+  queue: max
+
+jobs:
+  run:
+    uses: ./.github/workflows/run-pipeline.yml
+    with:
+      pipeline: properties
+      dbt_select: tag:daily+
+    secrets: inherit

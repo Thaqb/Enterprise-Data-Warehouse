@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Virtual environment (uv)
+.venv/
+
+# Tool caches
+.pytest_cache/
+.ruff_cache/
+
+# Build output
+build/
+dist/
+
+# dlt: secrets
+.dlt/secrets.toml

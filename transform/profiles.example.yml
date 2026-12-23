@@ -1,0 +1,13 @@
+# Copy to ~/.dbt/profiles.yml and set keyfile to the full path of the dbt-dev key. Keep both out of the repo.
+# The dbt-dev account can only read test_hostfully and write to test_dbt_staging, test_marts and test_snapshots.
+hostfully:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: service-account
+      keyfile: /full/path/to/dbt-dev-credentials.json
+      project: cloud-data-pipeline-projects
+      dataset: test_dbt_staging  # required by dbt, but every model, seed and snapshot sets its own
+      location: EU
+      threads: 4
