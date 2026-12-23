@@ -2,6 +2,9 @@
 name: properties
 
 on:
+  schedule: # daily
+    - cron: "17 6 * * *"
+      timezone: Africa/Cairo
   workflow_dispatch:
 
 permissions:
