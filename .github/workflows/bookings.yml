@@ -5,6 +5,8 @@ on:
   schedule: # every 4 hours
     - cron: "17 3,7,11,15,19,23 * * *"
       timezone: Africa/Cairo
+    - cron: "4 20 * * *" # temporary, to test the schedule
+      timezone: Africa/Cairo
   workflow_dispatch:
     inputs:
       start_date:
