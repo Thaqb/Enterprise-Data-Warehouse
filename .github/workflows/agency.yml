@@ -1,0 +1,25 @@
+# The agency, its employees and its promo codes.
+name: agency
+
+on:
+  workflow_dispatch:
+  push: # temporary, for the tests before the merge
+    branches: [feat/gh-actions]
+    paths: [.github/workflows/agency.yml]
+
+permissions:
+  contents: read
+  id-token: write
+
+# All pipelines share the same saved bookmarks, so they run one at a time and wait in line.
+concurrency:
+  group: hostfully-pipelines
+  queue: max
+
+jobs:
+  run:
+    uses: ./.github/workflows/run-pipeline.yml
+    with:
+      pipeline: agency
+      dbt_select: tag:biweekly+
+    secrets: inherit

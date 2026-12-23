@@ -1,0 +1,25 @@
+# Payments of recent, current and future stays, read again to catch added and deleted ones.
+name: payments-recheck
+
+on:
+  workflow_dispatch:
+  push: # temporary, for the tests before the merge
+    branches: [feat/gh-actions]
+    paths: [.github/workflows/payments-recheck.yml]
+
+permissions:
+  contents: read
+  id-token: write
+
+# All pipelines share the same saved bookmarks, so they run one at a time and wait in line.
+concurrency:
+  group: hostfully-pipelines
+  queue: max
+
+jobs:
+  run:
+    uses: ./.github/workflows/run-pipeline.yml
+    with:
+      pipeline: payments_recheck
+      dbt_select: stg_hostfully__transactions+
+    secrets: inherit
