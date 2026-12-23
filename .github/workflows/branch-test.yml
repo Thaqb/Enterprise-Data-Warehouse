@@ -1,0 +1,28 @@
+# Temporary: tests the shared workflow on the test datasets.
+name: branch-test
+
+on:
+  push:
+    branches: [feat/gh-actions]
+    paths: [.github/workflows/branch-test.yml]
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: hostfully-pipelines
+  queue: max
+
+jobs:
+  full-build:
+    uses: ./.github/workflows/run-pipeline.yml
+    with:
+      dbt_select: fqn:*
+    secrets: inherit
+  must-fail:
+    uses: ./.github/workflows/run-pipeline.yml
+    with:
+      pipeline: does_not_exist
+      dbt_select: tag:hourly+
+    secrets: inherit

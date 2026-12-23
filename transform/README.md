@@ -19,7 +19,7 @@ dbt project that turns the raw Hostfully tables in BigQuery into marts for repor
    uv run dbt build
    ```
 
-Dev reads `test_hostfully`, a copy of `prod_hostfully` taken by hand. It doesn't update itself. All `test_*` datasets hold real guest data. The `dbt-dev` account can't read or write any prod dataset.
+Dev reads `test_hostfully`, a copy of `prod_hostfully`. It is only updated when a pipeline workflow runs on a branch other than `main`. All `test_*` datasets hold real guest data. The `dbt-dev` account can't read or write any prod dataset.
 
 ## Rules
 - Only the target named `prod` writes to the prod datasets. Every other target gets the `test_` prefix.

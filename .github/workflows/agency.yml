@@ -3,9 +3,6 @@ name: agency
 
 on:
   workflow_dispatch:
-  push: # temporary, for the tests before the merge
-    branches: [feat/gh-actions]
-    paths: [.github/workflows/agency.yml]
 
 permissions:
   contents: read

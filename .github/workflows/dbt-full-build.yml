@@ -1,0 +1,20 @@
+# Builds all dbt models, snapshots and tests without loading new data. Started by hand only.
+name: dbt-full-build
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+  id-token: write
+
+# Waits in the same line as the pipelines, so dbt never runs during a load.
+concurrency:
+  group: hostfully-pipelines
+  queue: max
+
+jobs:
+  run:
+    uses: ./.github/workflows/run-pipeline.yml
+    with:
+      dbt_select: fqn:*
+    secrets: inherit

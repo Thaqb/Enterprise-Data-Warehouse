@@ -47,6 +47,8 @@ uv run python -m ingest.pipelines.bookings
 - `SOURCES__HOSTFULLY__INTERNAL_BASE_URL`
 - `SOURCES__HOSTFULLY__AGENCY_UID`
 
+The workflows in `.github/workflows/` set these. On `main` they load `prod_hostfully`, on any other branch `test_hostfully`, both from the real API.
+
 The sandbox sometimes answers 401 on `property-rules`, which stops `properties`. Run it again.
 
 ## Checks

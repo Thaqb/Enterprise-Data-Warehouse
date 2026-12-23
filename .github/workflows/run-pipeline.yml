@@ -6,9 +6,9 @@ on:
   workflow_call:
     inputs:
       pipeline:
-        description: Module name in ingest/src/ingest/pipelines
+        description: Module name in ingest/src/ingest/pipelines. Empty runs dbt only.
         type: string
-        required: true
+        default: ""
       dbt_select:
         description: What dbt builds after the load
         type: string
@@ -28,6 +28,7 @@ env:
 
 jobs:
   ingest:
+    if: inputs.pipeline != ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
     environment: ${{ github.ref == 'refs/heads/main' && 'prod' || 'dev' }}
@@ -59,7 +60,8 @@ jobs:
           uv run --frozen --no-dev python -m "ingest.pipelines.$PIPELINE"
 
   dbt:
-    needs: ingest # a failed load stops here
+    needs: ingest
+    if: ${{ !cancelled() && !failure() }} # a failed load stops here, a skipped one doesn't
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: ${{ github.ref == 'refs/heads/main' && 'prod' || 'dev' }}
