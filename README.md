@@ -10,7 +10,7 @@ flowchart LR
     D -->|dbt| E[snapshots]
 ```
 
-GitHub Actions runs everything. There is no server to maintain.
+GitHub Actions runs everything, and Google Cloud Scheduler starts most of it on time. There is no server to maintain.
 
 ## Layout
 
@@ -18,17 +18,20 @@ GitHub Actions runs everything. There is no server to maintain.
 |---|---|
 | [`ingest/`](ingest) | Python package that loads the API data into the raw tables (dlt) |
 | [`transform/`](transform) | dbt project with the staging views, marts, snapshots and tests |
-| [`.github/workflows/`](.github/workflows) | the scheduled pipelines |
+| [`.github/workflows/`](.github/workflows) | the pipelines |
+| [`.github/cloud-scheduler.ps1`](.github/cloud-scheduler.ps1) | creates the Cloud Scheduler jobs that start the pipelines |
 
 ## Pipelines
 
 | Workflow | Loads | When (Africa/Cairo) |
 |---|---|---|
-| `bookings` | leads, orders, payments, messages | every 4 hours |
+| `bookings` | leads, orders, payments, messages | every hour |
 | `payments-recheck` | payments again, to catch added and deleted ones | every night |
 | `properties` | properties, calendar, reviews | every day |
 | `agency` | agency, employees, promo codes | 1st and 15th of the month |
 
+- Cloud Scheduler starts `bookings`, `payments-recheck` and `properties`. GitHub's own schedule starts `agency`.
+- The Cloud Scheduler jobs hold a GitHub token. When it expires, run `.github/cloud-scheduler.ps1` with a new one.
 - Each workflow loads the data, then builds and tests the dbt models that depend on it. If the load fails, dbt doesn't run.
 - Only one workflow runs at a time. The others wait in line.
 - `dbt-full-build` rebuilds all models without loading new data. It is started by hand.

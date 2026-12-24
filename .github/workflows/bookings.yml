@@ -2,10 +2,7 @@
 name: bookings
 
 on:
-  schedule: # every 4 hours
-    - cron: "17 3,7,11,15,19,23 * * *"
-      timezone: Africa/Cairo
-  workflow_dispatch:
+  workflow_dispatch: # Cloud Scheduler starts it, see .github/cloud-scheduler.ps1
     inputs:
       start_date:
         description: Only for the first run, e.g. 2026-01-31T00:00:00

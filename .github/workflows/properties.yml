@@ -2,10 +2,7 @@
 name: properties
 
 on:
-  schedule: # daily
-    - cron: "17 6 * * *"
-      timezone: Africa/Cairo
-  workflow_dispatch:
+  workflow_dispatch: # Cloud Scheduler starts it, see .github/cloud-scheduler.ps1
 
 permissions:
   contents: read
