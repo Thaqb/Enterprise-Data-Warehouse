@@ -28,7 +28,7 @@ GitHub Actions runs everything, and Google Cloud Scheduler starts most of it on 
 | `bookings` | leads, orders, payments, messages | every hour |
 | `payments-recheck` | payments again, to catch added and deleted ones | every night |
 | `properties` | properties, calendar, reviews | every day |
-| `agency` | agency, employees, promo codes | 1st and 15th of the month |
+| `agency` | agency, employees, promo codes | every day |
 
 - Cloud Scheduler starts `bookings`, `payments-recheck` and `properties`. GitHub's own schedule starts `agency`.
 - The Cloud Scheduler jobs hold a GitHub token. When it expires, run `.github/cloud-scheduler.ps1` with a new one.

@@ -2,8 +2,8 @@
 name: agency
 
 on:
-  schedule: # 1st and 15th of the month
-    - cron: "17 5 1,15 * *"
+  schedule: # daily
+    - cron: "17 5 * * *"
       timezone: Africa/Cairo
   workflow_dispatch:
 
